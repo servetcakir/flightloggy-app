@@ -21,6 +21,10 @@ Next.js (App Router), TypeScript, Tailwind CSS, Supabase (PostgreSQL, Auth, Stor
 
 The browser talks to Supabase directly with a public key, so access control lives in the database. Row level security limits every flight to the user who owns it. The policies are in [`supabase/schema.sql`](supabase/schema.sql).
 
+## Airline list
+
+Common airlines are hand-picked in `lib/data/airlines.ts`. The rest, in `lib/data/more-airlines.ts`, come from [Wikidata](https://www.wikidata.org) (CC0). A flight number such as `B6 123` fills in the airline.
+
 ## Run it locally
 
 You need Node.js 20 or newer and a [Supabase](https://supabase.com) project.

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Pencil, Save, Trash2, X } from "lucide-react";
 import { calculateDurationMinutes } from "@/lib/duration";
+import { getAirlineLogoPath } from "@/lib/data/airlines";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
@@ -73,22 +74,6 @@ const inputClass =
     return Math.round(earthRadiusMiles * c);
   }
   
-  function getAirlineCode(flightNumber: string | null) {
-    if (!flightNumber) return null;
-  
-    const match = flightNumber.toUpperCase().match(/^[A-Z0-9]{2}/);
-  
-    return match ? match[0] : null;
-  }
-  
-  function getAirlineLogoPath(flightNumber: string | null) {
-    const code = getAirlineCode(flightNumber);
-  
-    if (!code) return null;
-  
-    return `/airlines/${code}.png`;
-  }
-
   function formatDate(date: string | null) {
     if (!date) return "—";
   

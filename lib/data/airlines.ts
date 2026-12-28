@@ -1,3 +1,5 @@
+import { moreAirlines } from "./more-airlines.ts";
+
 export type Airline = {
   name: string;
   code: string;
@@ -357,6 +359,9 @@ export const airlines: Airline[] = [
 { name: "Aeromexico", code: "AM", aliases: ["AeroMexico", "Aeroméxico"] },
 { name: "Volaris", code: "Y4" },
 { name: "VivaAerobus", code: "VB", aliases: ["Viva Aerobus"] },
+
+// After the airlines above, so search shows the best-known ones first.
+...moreAirlines,
 ];
 
 export function getAirlineByCode(code: string | null) {
@@ -399,13 +404,25 @@ export function getAirlineLogoPathFromName(name: string | null) {
   return `/airlines/${airline.code}.png`;
 }
 
+/**
+ * The two-character airline code at the start of a flight number.
+ * Codes can hold a digit, such as "B6 123". Three-letter codes return null.
+ */
+export function getAirlineCodeFromFlightNumber(flightNumber: string | null) {
+  const match = flightNumber
+    ?.trim()
+    .toUpperCase()
+    .match(/^(?=.?[A-Z])([A-Z0-9]{2})(?![A-Z])/);
+
+  return match ? match[1] : null;
+}
+
+export function getAirlineLogoPath(flightNumber: string | null) {
+  const code = getAirlineCodeFromFlightNumber(flightNumber);
+
+  return code ? `/airlines/${code}.png` : null;
+}
+
 export function getAirlineNameFromFlightNumber(flightNumber: string) {
-  const code = flightNumber
-    .replace(/[0-9]/g, "")
-    .trim()
-    .toUpperCase();
-
-  if (code.length < 2) return null;
-
-  return getAirlineByCode(code)?.name || null;
+  return getAirlineByCode(getAirlineCodeFromFlightNumber(flightNumber))?.name || null;
 }

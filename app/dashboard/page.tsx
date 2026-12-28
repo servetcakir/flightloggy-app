@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Building2, Clock, Globe2, MapPin, Plane, Plus, Route } from "lucide-react";
+import { getAirlineLogoPath } from "@/lib/data/airlines";
 import { createClient } from "@/lib/supabase/client";
 import { MapWrapper } from "@/components/map-wrapper";
 
@@ -19,22 +20,6 @@ type Flight = {
   departure_country?: string | null;
   arrival_country?: string | null;
 };
-
-function getAirlineCode(flightNumber: string | null) {
-  if (!flightNumber) return null;
-
-  const match = flightNumber.toUpperCase().match(/^[A-Z0-9]{2}/);
-
-  return match ? match[0] : null;
-}
-
-function getAirlineLogoPath(flightNumber: string | null) {
-  const code = getAirlineCode(flightNumber);
-
-  if (!code) return null;
-
-  return `/airlines/${code}.png`;
-}
 
 function formatDate(date: string | null) {
   if (!date) return "No date";
