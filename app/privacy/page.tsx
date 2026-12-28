@@ -7,7 +7,7 @@ export default function PrivacyPage() {
         <h1 className="mb-4 text-3xl font-bold text-white">Privacy Policy</h1>
 
         <p className="mb-6 text-sm text-slate-400">
-          Last updated: June 2026
+          Last updated: December 2026
         </p>
 
         <div className="space-y-5 text-sm leading-relaxed text-slate-300">
@@ -56,6 +56,16 @@ export default function PrivacyPage() {
             <p>
               We do not sell your personal data. We only use trusted service
               providers necessary to operate FlightLoggy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-2 text-lg font-semibold text-white">
+              Deleting your account
+            </h2>
+            <p>
+              You can delete your account from your profile page. This removes
+              your email, sign-in, profile photo and all saved flights.
             </p>
           </section>
 

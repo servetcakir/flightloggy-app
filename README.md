@@ -29,7 +29,7 @@ Common airlines are hand-picked in `lib/data/airlines.ts`. The rest, in `lib/dat
 
 You need Node.js 20 or newer and a [Supabase](https://supabase.com) project.
 
-1. Run `supabase/schema.sql` in the Supabase SQL Editor.
+1. Run `supabase/schema.sql`, then `supabase/delete-account.sql`, in the Supabase SQL Editor.
 2. Import `cleaned-airports.csv` into the `airports` table.
 3. Install and start the app:
 

@@ -487,7 +487,7 @@ if (existingFiles?.length) {
     router.refresh();
   }
 
-  async function deleteMyAccountData() {
+  async function deleteMyAccount() {
     if (deleteConfirmText !== "DELETE") return;
   
     setDeletingAccount(true);
@@ -503,30 +503,26 @@ if (existingFiles?.length) {
       return;
     }
   
-    const { error: flightsError } = await supabase
-      .from("flights")
-      .delete()
-      .eq("user_id", user.id);
-  
-    if (flightsError) {
-      alert(flightsError.message);
+    // Photo first: once the account is gone, nobody is allowed to remove it.
+    const avatars = supabase.storage.from("avatars");
+    const { data: photos, error: listError } = await avatars.list(user.id);
+    const { error: photoError } = photos?.length
+      ? await avatars.remove(photos.map((photo) => `${user.id}/${photo.name}`))
+      : { error: listError };
+
+    // Deletes the flights and the sign-in together. See supabase/delete-account.sql.
+    const { error } = photoError
+      ? { error: photoError }
+      : await supabase.rpc("delete_own_account");
+
+    if (error) {
+      alert(error.message);
       setDeletingAccount(false);
       return;
     }
-  
-    const { error: deletedError } = await supabase
-      .from("deleted_accounts")
-      .insert({
-        user_id: user.id,
-      });
-  
-    if (deletedError) {
-      alert(deletedError.message);
-      setDeletingAccount(false);
-      return;
-    }
-  
-    await supabase.auth.signOut();
+
+    // The account no longer exists, so only this browser's session is left to clear.
+    await supabase.auth.signOut({ scope: "local" });
     window.location.href = "/?accountDeleted=true";
   }
 
@@ -1128,17 +1124,17 @@ const rankProgress =
     
               <div className="mt-6 rounded-2xl border border-red-400/20 bg-red-500/[0.06] p-5">
                 <h3 className="font-semibold text-red-300">
-                  Account deactivation
+                  Delete account
                 </h3>
     
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  This permanently deletes your saved flights and prevents this
-                  account from accessing FlightLoggy again.
+                  This permanently deletes your account and everything saved in
+                  it. To keep a copy, export your flights to CSV first.
                 </p>
     
                 <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-400">
                   <li>Deletes all saved flights and notes</li>
-                  <li>Deactivates future access to this account</li>
+                  <li>Deletes your email, sign-in and profile photo</li>
                   <li>This action cannot be undone</li>
                 </ul>
     
@@ -1155,11 +1151,11 @@ const rankProgress =
     
                 <button
                   type="button"
-                  onClick={deleteMyAccountData}
+                  onClick={deleteMyAccount}
                   disabled={deleteConfirmText !== "DELETE" || deletingAccount}
                   className="mt-4 w-full rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-300 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {deletingAccount ? "Deactivating..." : "Deactivate account"}
+                  {deletingAccount ? "Deleting..." : "Delete account"}
                 </button>
               </div>
     

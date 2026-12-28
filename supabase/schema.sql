@@ -1,6 +1,6 @@
 -- FlightLoggy database setup for a new Supabase project.
--- Run it in the Supabase SQL Editor, then import cleaned-airports.csv
--- into the airports table.
+-- Run it in the Supabase SQL Editor, then run delete-account.sql and import
+-- cleaned-airports.csv into the airports table.
 --
 -- The browser talks to Supabase directly, so row level security is what
 -- protects user data. Every table needs it.
@@ -35,7 +35,7 @@ create table public.flights (
 
 create index flights_user_id_idx on public.flights (user_id);
 
--- Accounts whose owner asked for deletion. They can no longer log in.
+-- Accounts closed before deletion removed the sign-in. They cannot log in.
 create table public.deleted_accounts (
   user_id uuid primary key references auth.users (id) on delete cascade,
   created_at timestamptz not null default now()
