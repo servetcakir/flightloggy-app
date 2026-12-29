@@ -2,52 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Calendar, Clock, Plane, Route, Lightbulb } from "lucide-react";
+import {
+  Armchair,
+  ArrowLeft,
+  Calendar,
+  Clock,
+  Lightbulb,
+  Pencil,
+  Plane,
+  Route,
+  Tag,
+  Trash2,
+} from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { aircraftSpecs } from "@/lib/data/aircraft-specs";
 import { getAirlineLogoPathFromName } from "@/lib/data/airlines";
-
-type Flight = {
-  id: string;
-  flight_number: string | null;
-  flight_date: string | null;
-  airline_name: string | null;
-  departure_airport: string | null;
-  arrival_airport: string | null;
-  aircraft_type: string | null;
-  distance_miles: number | null;
-  duration_minutes: number | null;
-  departure_time: string | null;
-  arrival_time: string | null;
-  notes: string | null;
-};
-
-function formatDate(date: string | null) {
-  if (!date) return "No date";
-
-  const parsed = new Date(`${date}T12:00:00`);
-
-  return parsed.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function formatTime(time: string | null) {
-  if (!time) return "—";
-  return time.slice(0, 5);
-}
-
-function formatDuration(minutes: number | null) {
-  if (!minutes) return "—";
-
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-
-  return `${hours}h ${mins}m`;
-}
+import { FlightForm } from "@/components/flight-form";
+import { formatDate, formatDuration, formatMiles, formatTime } from "@/lib/flight-format";
+import { getCabinClassLabel, type Flight } from "@/lib/types/flight";
 
 export default function FlightDetailsPage() {
   const params = useParams();
@@ -56,6 +29,9 @@ export default function FlightDetailsPage() {
   const [flight, setFlight] = useState<Flight | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [departureAirportName, setDepartureAirportName] = useState("");
   const [arrivalAirportName, setArrivalAirportName] = useState("");
 
@@ -88,35 +64,60 @@ export default function FlightDetailsPage() {
         setFlight(data);
       }
 
-      if (data?.departure_airport) {
-        const { data: departureAirport } = await supabase
-          .from("airports")
-          .select("airport_name")
-          .eq("iata_code", data.departure_airport)
-          .single();
-      
-        setDepartureAirportName(
-          departureAirport?.airport_name || ""
-        );
-      }
-      
-      if (data?.arrival_airport) {
-        const { data: arrivalAirport } = await supabase
-          .from("airports")
-          .select("airport_name")
-          .eq("iata_code", data.arrival_airport)
-          .single();
-      
-        setArrivalAirportName(
-          arrivalAirport?.airport_name || ""
-        );
-      }
-
       setLoading(false);
     }
 
     fetchFlight();
   }, [flightId, router]);
+
+  const departureCode = flight?.departure_airport;
+  const arrivalCode = flight?.arrival_airport;
+
+  useEffect(() => {
+    let current = true;
+
+    async function fetchAirportNames() {
+      const codes = [departureCode, arrivalCode].filter(Boolean);
+      if (codes.length === 0) return;
+
+      const { data } = await createClient()
+        .from("airports")
+        .select("iata_code, airport_name")
+        .in("iata_code", codes);
+
+      // An edit can change the airports while this is on its way.
+      if (!current) return;
+
+      const nameOf = (code?: string | null) =>
+        data?.find((airport) => airport.iata_code === code)?.airport_name || "";
+
+      setDepartureAirportName(nameOf(departureCode));
+      setArrivalAirportName(nameOf(arrivalCode));
+    }
+
+    fetchAirportNames();
+
+    return () => {
+      current = false;
+    };
+  }, [departureCode, arrivalCode]);
+
+  async function deleteFlight() {
+    if (!window.confirm("Delete this flight? This cannot be undone.")) return;
+
+    setIsDeleting(true);
+    setDeleteError("");
+
+    const { error } = await createClient().from("flights").delete().eq("id", flightId);
+
+    if (error) {
+      setDeleteError(error.message);
+      setIsDeleting(false);
+      return;
+    }
+
+    router.push("/flights");
+  }
 
   if (loading) {
     return (
@@ -162,9 +163,7 @@ export default function FlightDetailsPage() {
     },
     {
       label: "Distance",
-      value: flight.distance_miles
-        ? `${Math.round(flight.distance_miles).toLocaleString()} mi`
-        : "—",
+      value: formatMiles(flight.distance_miles),
       icon: Route,
     },
     {
@@ -177,6 +176,12 @@ export default function FlightDetailsPage() {
       value: flight.aircraft_type || "—",
       icon: Plane,
     },
+    // Optional, so they take up room only when filled in.
+    ...[
+      { label: "Seat", value: flight.seat, icon: Armchair },
+      { label: "Class", value: getCabinClassLabel(flight.cabin_class), icon: Armchair },
+      { label: "Tail number", value: flight.tail_number, icon: Tag },
+    ].filter((item) => item.value),
   ];
 
   const airlineLogoPath = flight.airline_name
@@ -202,13 +207,63 @@ export default function FlightDetailsPage() {
 
   return (
     <main className="page-container">
-      <Link
-        href="/flights"
-        className="mb-6 inline-flex items-center gap-2 text-sm text-sky-300 hover:text-sky-200"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to flights
-      </Link>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <Link
+          href="/flights"
+          className="inline-flex items-center gap-2 text-sm text-sky-300 hover:text-sky-200"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to flights
+        </Link>
+
+        {!isEditing && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              disabled={isDeleting}
+              className="inline-flex items-center gap-2 rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20 disabled:opacity-60"
+            >
+              <Pencil className="h-4 w-4" />
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={deleteFlight}
+              disabled={isDeleting}
+              className="inline-flex items-center gap-2 rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300 transition hover:bg-red-500/20 disabled:opacity-60"
+            >
+              <Trash2 className="h-4 w-4" />
+              {isDeleting ? "Deleting..." : "Delete"}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {deleteError && (
+        <p className="mb-6 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      {isEditing && (
+        <div className="glass-card">
+          <div className="border-b border-white/10 px-6 py-4">
+            <h1 className="font-semibold text-white">Edit flight</h1>
+          </div>
+          <FlightForm
+            flight={flight}
+            onSaved={(saved) => {
+              setFlight(saved);
+              setIsEditing(false);
+            }}
+            onCancel={() => setIsEditing(false)}
+          />
+        </div>
+      )}
+
+      {!isEditing && (
+        <>
   
       {/* Route Hero */}
       <div className="mb-6 glass-card overflow-hidden p-8">
@@ -422,6 +477,8 @@ text-sky-300
           </p>
         )}
       </div>
+        </>
+      )}
     </main>
   );
 }

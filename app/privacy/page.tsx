@@ -22,8 +22,8 @@ export default function PrivacyPage() {
           <li>Your account: email address and password. We never see your password, only a protected form of it is stored.</li>
           <li>Your profile: display name and, if you add one, a photo.</li>
           <li>
-            Your flights: flight number, airline, airports, aircraft, dates, times, distance, duration and any notes
-            you write.
+            Your flights: flight number, airline, airports, aircraft, dates, times, distance, duration and, if you add
+            them, seat, cabin class, tail number and notes.
           </li>
           <li>
             Usage: which page was opened, how fast it loaded, the site you came from, your browser, device type and

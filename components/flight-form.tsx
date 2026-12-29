@@ -1,28 +1,24 @@
 "use client";
 
 import { AirportCombobox } from "@/components/airport-combobox";
-import { useEffect, useState } from "react";
-import { Save } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Save } from "lucide-react";
 import { dateToDateString } from "@/lib/date";
 import { calculateDurationMinutes } from "@/lib/duration";
 import { createClient } from "@/lib/supabase/client";
-import { emptyFlightForm, type FlightFormData } from "@/lib/types/flight";
+import {
+  cabinClasses,
+  emptyFlightForm,
+  flightToForm,
+  type Flight,
+  type FlightFormData,
+} from "@/lib/types/flight";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { airlines, getAirlineNameFromFlightNumber } from "@/lib/data/airlines";
 import { aircraftTypes } from "@/lib/data/aircraft-types";
 import { popularAircraft, popularAirlines, popularFirst } from "@/lib/data/popular";
 import { SimpleCombobox } from "@/components/simple-combobox";
-
-type Airport = {
-  iata_code: string;
-  airport_name: string;
-  city: string | null;
-  country: string | null;
-  latitude: number;
-  longitude: number;
-  timezone: string | null;
-};
 
 const airlineOptions = popularFirst(
   airlines.map((airline) => airline.name),
@@ -62,35 +58,23 @@ function dateToTimeString(date: Date | null) {
   return `${hours}:${minutes}`;
 }
 
-export function AddFlightForm() {
-  const [form, setForm] = useState<FlightFormData>(emptyFlightForm);
-  const [airports, setAirports] = useState<Airport[]>([]);
+type FlightFormProps = {
+  /** The flight to change. Without it, the form adds a new one. */
+  flight?: Flight;
+  onSaved?: (flight: Flight) => void;
+  onCancel?: () => void;
+};
+
+export function FlightForm({ flight, onSaved, onCancel }: FlightFormProps) {
+  const [form, setForm] = useState<FlightFormData>(() =>
+    flight ? flightToForm(flight) : emptyFlightForm
+  );
   const [isLoading, setIsLoading] = useState(false);
-  const [loadingAirports, setLoadingAirports] = useState(true);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function fetchAirports() {
-      const supabase = createClient();
-
-      const { data, error } = await supabase
-        .from("airports")
-        .select("iata_code, airport_name, city, country, latitude, longitude, timezone")
-        .not("iata_code", "is", null)
-        .order("iata_code", { ascending: true });
-
-      if (error) {
-        setErrorMessage(error.message);
-      } else {
-        setAirports(data || []);
-      }
-
-      setLoadingAirports(false);
-    }
-
-    fetchAirports();
-  }, []);
+  const [detailsOpen, setDetailsOpen] = useState(
+    Boolean(flight?.seat || flight?.cabin_class || flight?.tail_number)
+  );
 
   function updateField(field: keyof FlightFormData, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -134,9 +118,15 @@ export function AddFlightForm() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setIsLoading(true);
     setSuccessMessage(null);
     setErrorMessage(null);
+
+    if (!form.flight_date || !form.departure_time || !form.arrival_time) {
+      setErrorMessage("Choose the flight date, departure time and arrival time.");
+      return;
+    }
+
+    setIsLoading(true);
 
     const supabase = createClient();
 
@@ -147,7 +137,7 @@ export function AddFlightForm() {
 
     if (userError || !user) {
       setIsLoading(false);
-      setErrorMessage("You must be logged in to add a flight.");
+      setErrorMessage("You must be logged in to save a flight.");
       return;
     }
 
@@ -196,8 +186,7 @@ const arrivalAirport = selectedAirports?.find(
       arrivalAirport.timezone
     );
 
-    const { error } = await supabase.from("flights").insert({
-      user_id: user.id,
+    const values = {
       flight_number: form.flight_number.trim(),
       flight_date: form.flight_date,
       airline_name: form.airline_name.trim(),
@@ -209,7 +198,18 @@ const arrivalAirport = selectedAirports?.find(
       distance_miles: distanceMiles,
       aircraft_type: form.aircraft_type.trim() || null,
       notes: form.notes.trim() || null,
-    });
+      seat: form.seat.trim().toUpperCase() || null,
+      cabin_class: form.cabin_class || null,
+      tail_number: form.tail_number.trim().toUpperCase() || null,
+    };
+
+    const flights = supabase.from("flights");
+    const { data: savedFlight, error } = await (flight
+      ? flights.update(values).eq("id", flight.id)
+      : flights.insert({ ...values, user_id: user.id })
+    )
+      .select()
+      .single();
 
     setIsLoading(false);
 
@@ -218,24 +218,16 @@ const arrivalAirport = selectedAirports?.find(
       return;
     }
 
-    setSuccessMessage("Flight saved successfully!");
-    setForm(emptyFlightForm);
+    if (!flight) {
+      setSuccessMessage("Flight saved successfully!");
+      setForm(emptyFlightForm);
+    }
+
+    onSaved?.(savedFlight);
   }
 
   return (
     <form onSubmit={handleSubmit}>
-      <datalist id="airport-options">
-        {airports.map((airport) => (
-          <option
-            key={airport.iata_code}
-            value={airport.iata_code}
-            label={`${airport.iata_code} - ${airport.airport_name}${
-              airport.city ? `, ${airport.city}` : ""
-            }`}
-          />
-        ))}
-      </datalist>
-
       <div className="grid gap-5 p-6 sm:grid-cols-2">
         <div className="space-y-2">
           <label htmlFor="flight_number" className={labelClassName}>
@@ -371,6 +363,75 @@ const arrivalAirport = selectedAirports?.find(
             className={`${inputClassName} resize-none`}
           />
         </div>
+
+        <div className="sm:col-span-2">
+          <button
+            type="button"
+            aria-expanded={detailsOpen}
+            aria-controls="more-details"
+            onClick={() => setDetailsOpen((open) => !open)}
+            className="inline-flex items-center gap-2 text-sm font-medium text-sky-300 transition hover:text-sky-200"
+          >
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${detailsOpen ? "rotate-180" : ""}`}
+            />
+            Seat, class and tail number
+            <span className="font-normal text-slate-500">(optional)</span>
+          </button>
+
+          {detailsOpen && (
+            <div id="more-details" className="mt-4 grid gap-5 sm:grid-cols-3">
+              <div className="space-y-2">
+                <label htmlFor="seat" className={labelClassName}>
+                  Seat
+                </label>
+                <input
+                  id="seat"
+                  type="text"
+                  maxLength={10}
+                  placeholder="e.g. 12A"
+                  value={form.seat}
+                  onChange={(e) => updateField("seat", e.target.value.toUpperCase())}
+                  className={inputClassName}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="cabin_class" className={labelClassName}>
+                  Class
+                </label>
+                <select
+                  id="cabin_class"
+                  value={form.cabin_class}
+                  onChange={(e) => updateField("cabin_class", e.target.value)}
+                  className="select-field"
+                >
+                  <option value="">Not set</option>
+                  {cabinClasses.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="tail_number" className={labelClassName}>
+                  Tail number
+                </label>
+                <input
+                  id="tail_number"
+                  type="text"
+                  maxLength={12}
+                  placeholder="e.g. TC-LGA"
+                  value={form.tail_number}
+                  onChange={(e) => updateField("tail_number", e.target.value.toUpperCase())}
+                  className={inputClassName}
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {(successMessage || errorMessage) && (
@@ -388,15 +449,26 @@ const arrivalAirport = selectedAirports?.find(
         </div>
       )}
 
-      <div className="border-t border-white/10 px-6 py-4">
+      <div className="flex flex-wrap gap-3 border-t border-white/10 px-6 py-4">
         <button
           type="submit"
-          disabled={isLoading || loadingAirports}
+          disabled={isLoading}
           className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
-          {isLoading ? "Saving..." : "Save Flight"}
+          {isLoading ? "Saving..." : flight ? "Save changes" : "Save Flight"}
         </button>
+
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isLoading}
+            className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/10 disabled:opacity-60"
+          >
+            Cancel
+          </button>
+        )}
       </div>
     </form>
   );

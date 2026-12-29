@@ -79,6 +79,7 @@ export function AirportCombobox({
         placeholder={placeholder}
         value={query}
         onFocus={() => setIsOpen(true)}
+        onBlur={() => setIsOpen(false)}
         onChange={(e) => {
           const newValue = e.target.value.toUpperCase();
           setQuery(newValue);
@@ -89,7 +90,11 @@ export function AirportCombobox({
       />
 
       {isOpen && query && (
-        <div className="absolute z-50 max-h-72 w-full overflow-y-auto rounded-xl border border-white/10 bg-slate-950 shadow-2xl">
+        <div
+          // Keeps the focus in the input, so choosing an airport does not close the list first.
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-50 max-h-72 w-full overflow-y-auto rounded-xl border border-white/10 bg-slate-950 shadow-2xl"
+        >
           {loading ? (
             <div className="p-3 text-sm text-slate-400">Searching...</div>
           ) : airports.length === 0 ? (

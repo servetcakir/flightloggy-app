@@ -30,7 +30,10 @@ create table public.flights (
   duration_minutes integer,
   distance_miles integer,
   aircraft_type text,
-  notes text
+  notes text,
+  seat text check (char_length(seat) <= 10),
+  cabin_class text check (cabin_class in ('economy', 'premium_economy', 'business', 'first')),
+  tail_number text check (char_length(tail_number) <= 12)
 );
 
 create index flights_user_id_idx on public.flights (user_id);

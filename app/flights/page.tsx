@@ -1,484 +1,163 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Pencil, Save, Trash2, X } from "lucide-react";
-import { calculateDurationMinutes } from "@/lib/duration";
-import { getAirlineLogoPath } from "@/lib/data/airlines";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect, useState } from "react";
+import { ChevronRight, Plane } from "lucide-react";
 import Link from "next/link";
+import { getAirlineLogoPath } from "@/lib/data/airlines";
+import { flightsToCsv, formatDate, formatDuration, formatMiles, formatTime } from "@/lib/flight-format";
+import { createClient } from "@/lib/supabase/client";
+import type { Flight } from "@/lib/types/flight";
 
-type Flight = {
-  id: string;
-  flight_number: string | null;
-  flight_date: string | null;
-  airline_name: string | null;
-  departure_airport: string | null;
-  arrival_airport: string | null;
-  aircraft_type: string | null;
-  distance_miles: number | null;
-  departure_time: string | null;
-  arrival_time: string | null;
-  duration_minutes: number | null;
-  notes: string | null;
+const sorters: Record<string, (a: Flight, b: Flight) => number> = {
+  newest: (a, b) => (b.flight_date || "").localeCompare(a.flight_date || ""),
+  oldest: (a, b) => (a.flight_date || "").localeCompare(b.flight_date || ""),
+  most_miles: (a, b) => Number(b.distance_miles || 0) - Number(a.distance_miles || 0),
+  least_miles: (a, b) => Number(a.distance_miles || 0) - Number(b.distance_miles || 0),
+  longest: (a, b) => Number(b.duration_minutes || 0) - Number(a.duration_minutes || 0),
+  shortest: (a, b) => Number(a.duration_minutes || 0) - Number(b.duration_minutes || 0),
 };
 
-type EditForm = {
-  flight_number: string;
-  flight_date: string;
-  airline_name: string;
-  departure_airport: string;
-  arrival_airport: string;
-  departure_time: string;
-  arrival_time: string;
-  aircraft_type: string;
-  notes: string;
-};
+function uniqueValues(values: (string | null)[]) {
+  return Array.from(new Set(values.filter(Boolean))) as string[];
+}
 
-type AirportDistanceData = {
-  iata_code: string;
-  latitude: number;
-  longitude: number;
-  timezone: string | null;
-};
+function downloadCsv(flights: Flight[]) {
+  const url = URL.createObjectURL(
+    new Blob([flightsToCsv(flights)], { type: "text/csv;charset=utf-8;" })
+  );
+  const link = document.createElement("a");
 
-type AirportNameData = {
-  iata_code: string;
-  airport_name: string;
-};
+  link.href = url;
+  link.download = `flightloggy-flights-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
 
-const inputClass =
-  "w-full rounded-lg border border-white/10 bg-white/10 px-2 py-1 text-sm text-white outline-none focus:border-sky-400";
+function AirportEnd({ code, time, align }: { code: string | null; time: string | null; align?: string }) {
+  return (
+    <span className={`shrink-0 ${align ?? ""}`}>
+      <span className="block text-xl font-bold leading-tight text-white">{code || "—"}</span>
+      <span className="block text-xs text-slate-400">{formatTime(time)}</span>
+    </span>
+  );
+}
 
-  function calculateDistanceMiles(
-    lat1: number,
-    lon1: number,
-    lat2: number,
-    lon2: number
-  ) {
-    const earthRadiusMiles = 3958.8;
-  
-    const toRadians = (degrees: number) => degrees * (Math.PI / 180);
-  
-    const dLat = toRadians(lat2 - lat1);
-    const dLon = toRadians(lon2 - lon1);
-  
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(toRadians(lat1)) *
-        Math.cos(toRadians(lat2)) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-  
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  
-    return Math.round(earthRadiusMiles * c);
-  }
-  
-  function formatDate(date: string | null) {
-    if (!date) return "—";
-  
-    // Noon local time, so the date does not shift to the day before.
-    return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  }
+function FlightCard({ flight }: { flight: Flight }) {
+  const logoPath = getAirlineLogoPath(flight.flight_number);
 
-  function escapeCsvValue(value: unknown) {
-    if (value === null || value === undefined) return "";
-  
-    const stringValue = String(value);
-    const escaped = stringValue.replace(/"/g, '""');
-  
-    return `"${escaped}"`;
-  }
+  return (
+    <Link
+      href={`/flights/${flight.id}`}
+      className="group grid items-center gap-x-6 gap-y-4 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 transition-colors hover:border-sky-400/30 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_minmax(0,1fr)_auto]"
+    >
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-sky-500/10">
+          <Plane className="h-5 w-5 text-sky-300" />
+          {logoPath && (
+            <img
+              src={logoPath}
+              alt=""
+              className="absolute inset-0 h-full w-full bg-white object-contain p-1"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+            />
+          )}
+        </span>
+        <span className="min-w-0">
+          <span className="block font-semibold text-white">{flight.flight_number || "No flight number"}</span>
+          <span className="block truncate text-sm text-slate-400">{flight.airline_name || "Unknown airline"}</span>
+        </span>
+      </span>
+
+      <span className="flex items-center gap-3">
+        <AirportEnd code={flight.departure_airport} time={flight.departure_time} />
+        <span className="flex min-w-0 flex-1 flex-col items-center gap-1 text-xs text-slate-400">
+          {formatDuration(flight.duration_minutes)}
+          <span className="h-px w-full bg-gradient-to-r from-sky-400/20 via-sky-400/70 to-sky-400/20" />
+        </span>
+        <AirportEnd code={flight.arrival_airport} time={flight.arrival_time} align="text-right" />
+      </span>
+
+      <span className="flex min-w-0 items-baseline justify-between gap-3 text-sm md:block">
+        <span className="block text-slate-200">{formatDate(flight.flight_date, "short")}</span>
+        <span className="block truncate text-slate-400">{flight.aircraft_type || formatMiles(flight.distance_miles)}</span>
+      </span>
+
+      <span className="hidden items-center gap-1 text-sm font-medium text-sky-300 md:flex">
+        Details
+        <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+      </span>
+    </Link>
+  );
+}
 
 export default function FlightsPage() {
   const [flights, setFlights] = useState<Flight[]>([]);
-  const [airportNames, setAirportNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [savingId, setSavingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [airlineFilter, setAirlineFilter] = useState("all");
   const [aircraftFilter, setAircraftFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
-  const [editForm, setEditForm] = useState<EditForm>({
-    flight_number: "",
-    flight_date: "",
-    airline_name: "",
-    departure_airport: "",
-    arrival_airport: "",
-    departure_time: "",
-    arrival_time: "",
-    aircraft_type: "",
-    notes: "",
-  });
-
-  async function fetchFlights() {
-    setLoading(true);
-    setError("");
-
-    const supabase = createClient();
-
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
-
-    if (userError || !user) {
-      setError("You must be logged in to view flights.");
-      setLoading(false);
-      return;
-    }
-
-    const { data, error } = await supabase
-      .from("flights")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("flight_date", { ascending: false });
-
-    if (error) {
-      setError(error.message);
-    } else {
-      setFlights(data || []);
-
-const airportCodes = Array.from(
-  new Set(
-    (data || [])
-      .flatMap((flight) => [
-        flight.departure_airport,
-        flight.arrival_airport,
-      ])
-      .filter(Boolean)
-  )
-) as string[];
-
-if (airportCodes.length > 0) {
-  const { data: airportsData } = await supabase
-    .from("airports")
-    .select("iata_code, airport_name")
-    .in("iata_code", airportCodes);
-
-  const airportMap: Record<string, string> = {};
-
-  (airportsData || []).forEach((airport: AirportNameData) => {
-    airportMap[airport.iata_code] = airport.airport_name;
-  });
-
-  setAirportNames(airportMap);
-}
-    }
-
-    setLoading(false);
-  }
-
-  function startEditing(flight: Flight) {
-    setEditingId(flight.id);
-    setEditForm({
-      flight_number: flight.flight_number || "",
-      flight_date: flight.flight_date || "",
-      airline_name: flight.airline_name || "",
-      departure_airport: flight.departure_airport || "",
-      arrival_airport: flight.arrival_airport || "",
-      departure_time: flight.departure_time || "",
-      arrival_time: flight.arrival_time || "",
-      aircraft_type: flight.aircraft_type || "",
-      notes: flight.notes || "",
-    });
-  }
-
-  function cancelEditing() {
-    setEditingId(null);
-    setEditForm({
-      flight_number: "",
-      flight_date: "",
-      airline_name: "",
-      departure_airport: "",
-      arrival_airport: "",
-      departure_time: "",
-      arrival_time: "",
-      aircraft_type: "",
-      notes: "",
-    });
-  }
-
-  function updateEditField(field: keyof EditForm, value: string) {
-    setEditForm((current) => ({ ...current, [field]: value }));
-  }
-
-  async function saveEdit(id: string) {
-    setSavingId(id);
-    setError("");
-
-    const supabase = createClient();
-
-const departureAirportCode = editForm.departure_airport.trim().toUpperCase();
-const arrivalAirportCode = editForm.arrival_airport.trim().toUpperCase();
-
-const { data: selectedAirports, error: selectedAirportsError } = await supabase
-  .from("airports")
-  .select("iata_code, latitude, longitude, timezone")
-  .in("iata_code", [departureAirportCode, arrivalAirportCode]);
-
-if (selectedAirportsError) {
-  setError(selectedAirportsError.message);
-  setSavingId(null);
-  return;
-}
-
-const departureAirport = selectedAirports?.find(
-  (airport: AirportDistanceData) => airport.iata_code === departureAirportCode
-);
-
-const arrivalAirport = selectedAirports?.find(
-  (airport: AirportDistanceData) => airport.iata_code === arrivalAirportCode
-);
-
-if (!departureAirport || !arrivalAirport) {
-  setError("One or both airport codes were not found in the airports database.");
-  setSavingId(null);
-  return;
-}
-
-const distanceMiles = calculateDistanceMiles(
-  departureAirport.latitude,
-  departureAirport.longitude,
-  arrivalAirport.latitude,
-  arrivalAirport.longitude
-);
-
-const durationMinutes = calculateDurationMinutes(
-  editForm.flight_date,
-  editForm.departure_time,
-  editForm.arrival_time,
-  departureAirport.timezone,
-  arrivalAirport.timezone
-);
-
-const { error } = await supabase
-  .from("flights")
-  .update({
-        flight_number: editForm.flight_number.trim(),
-        flight_date: editForm.flight_date,
-        airline_name: editForm.airline_name.trim(),
-        departure_airport: departureAirportCode,
-        arrival_airport: arrivalAirportCode,
-        departure_time: editForm.departure_time,
-        arrival_time: editForm.arrival_time,
-        duration_minutes: durationMinutes,
-        distance_miles: distanceMiles,
-        aircraft_type: editForm.aircraft_type.trim() || null,
-        notes: editForm.notes.trim() || null,
-      })
-      .eq("id", id);
-
-    if (error) {
-      setError(error.message);
-    } else {
-      setFlights((currentFlights) =>
-        currentFlights.map((flight) =>
-          flight.id === id
-            ? {
-                ...flight,
-                flight_number: editForm.flight_number.trim(),
-                flight_date: editForm.flight_date,
-                airline_name: editForm.airline_name.trim(),
-                departure_airport: departureAirportCode,
-                arrival_airport: arrivalAirportCode,
-                departure_time: editForm.departure_time,
-                arrival_time: editForm.arrival_time,
-                duration_minutes: durationMinutes,
-                distance_miles: distanceMiles,
-                aircraft_type: editForm.aircraft_type.trim() || null,
-                notes: editForm.notes.trim() || null,
-              }
-            : flight
-        )
-      );
-
-      cancelEditing();
-    }
-
-    setSavingId(null);
-  }
-
-  const [expandedNoteId, setExpandedNoteId] = useState<string | null>(null);
-
-  async function deleteFlight(id: string) {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this flight?"
-    );
-
-    if (!confirmed) return;
-
-    setDeletingId(id);
-    setError("");
-
-    const supabase = createClient();
-
-    const { error } = await supabase.from("flights").delete().eq("id", id);
-
-    if (error) {
-      setError(error.message);
-    } else {
-      setFlights((currentFlights) =>
-        currentFlights.filter((flight) => flight.id !== id)
-      );
-    }
-
-    setDeletingId(null);
-  }
-
-  function exportFlightsToCsv() {
-    const flightsToExport = filteredFlights.length > 0 ? filteredFlights : flights;
-  
-    if (!flightsToExport.length) {
-      alert("No flights to export yet.");
-      return;
-    }
-  
-    const headers = [
-      "Flight Number",
-      "Date",
-      "Airline",
-      "Departure Airport",
-      "Arrival Airport",
-      "Departure Time",
-      "Arrival Time",
-      "Aircraft Type",
-      "Distance Miles",
-      "Duration Minutes",
-      "Duration",
-      "Notes",
-    ];
-  
-    const rows = flightsToExport.map((flight) => [
-      flight.flight_number,
-      flight.flight_date,
-      flight.airline_name,
-      flight.departure_airport,
-      flight.arrival_airport,
-      flight.departure_time ? flight.departure_time.slice(0, 5) : "",
-      flight.arrival_time ? flight.arrival_time.slice(0, 5) : "",
-      flight.aircraft_type,
-      flight.distance_miles,
-      flight.duration_minutes,
-      flight.duration_minutes
-        ? `${Math.floor(flight.duration_minutes / 60)}h ${
-            flight.duration_minutes % 60
-          }m`
-        : "",
-      flight.notes,
-    ]);
-  
-    const csv = [
-      headers.map(escapeCsvValue).join(","),
-      ...rows.map((row) => row.map(escapeCsvValue).join(",")),
-    ].join("\n");
-  
-    const blob = new Blob([csv], {
-      type: "text/csv;charset=utf-8;",
-    });
-  
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-  
-    link.href = url;
-    link.download = `flightloggy-flights-${new Date()
-      .toISOString()
-      .slice(0, 10)}.csv`;
-  
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  
-    URL.revokeObjectURL(url);
-  }
 
   useEffect(() => {
+    async function fetchFlights() {
+      const supabase = createClient();
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        setError("You must be logged in to view flights.");
+        setLoading(false);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("flights")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("flight_date", { ascending: false });
+
+      if (error) {
+        setError(error.message);
+      } else {
+        setFlights(data || []);
+      }
+
+      setLoading(false);
+    }
+
     fetchFlights();
   }, []);
 
-  const uniqueAirlines = Array.from(
-    new Set(flights.map((flight) => flight.airline_name).filter(Boolean))
-  ) as string[];
-  
-  const uniqueAircraftTypes = Array.from(
-    new Set(flights.map((flight) => flight.aircraft_type).filter(Boolean))
-  ) as string[];
-  
+  const search = searchQuery.trim().toLowerCase();
+
   const filteredFlights = flights
-  .filter((flight) => {
-    const search = searchQuery.toLowerCase();
-
-    const matchesSearch =
-      !search ||
-      flight.flight_number?.toLowerCase().includes(search) ||
-      flight.airline_name?.toLowerCase().includes(search) ||
-      flight.departure_airport?.toLowerCase().includes(search) ||
-      flight.arrival_airport?.toLowerCase().includes(search) ||
-      flight.aircraft_type?.toLowerCase().includes(search) ||
-      flight.notes?.toLowerCase().includes(search);
-
-    const matchesAirline =
-      airlineFilter === "all" || flight.airline_name === airlineFilter;
-
-    const matchesAircraft =
-      aircraftFilter === "all" || flight.aircraft_type === aircraftFilter;
-
-    return matchesSearch && matchesAirline && matchesAircraft;
-  })
-  .sort((a, b) => {
-    if (sortBy === "newest") {
-      return (
-        new Date(b.flight_date || "").getTime() -
-        new Date(a.flight_date || "").getTime()
-      );
-    }
-
-    if (sortBy === "oldest") {
-      return (
-        new Date(a.flight_date || "").getTime() -
-        new Date(b.flight_date || "").getTime()
-      );
-    }
-
-    if (sortBy === "most_miles") {
-      return Number(b.distance_miles || 0) - Number(a.distance_miles || 0);
-    }
-
-    if (sortBy === "least_miles") {
-      return Number(a.distance_miles || 0) - Number(b.distance_miles || 0);
-    }
-
-    if (sortBy === "longest") {
-      return Number(b.duration_minutes || 0) - Number(a.duration_minutes || 0);
-    }
-
-    if (sortBy === "shortest") {
-      return Number(a.duration_minutes || 0) - Number(b.duration_minutes || 0);
-    }
-
-    return 0;
-  });
-
-  function formatAirport(code: string | null) {
-    if (!code) return "—";
-  
-    const name = airportNames[code];
-  
-    if (!name) return code;
-  
-    return `${name} (${code})`;
-  }
+    .filter(
+      (flight) =>
+        (airlineFilter === "all" || flight.airline_name === airlineFilter) &&
+        (aircraftFilter === "all" || flight.aircraft_type === aircraftFilter) &&
+        [
+          flight.flight_number,
+          flight.airline_name,
+          flight.departure_airport,
+          flight.arrival_airport,
+          flight.aircraft_type,
+          flight.tail_number,
+          flight.notes,
+        ].some((value) => (value || "").toLowerCase().includes(search))
+    )
+    .sort(sorters[sortBy]);
 
   if (loading) {
     return (
-      <main className="min-h-screen p-8 text-white">
+      <main className="page-container text-white">
         <p>Loading flights...</p>
       </main>
     );
@@ -486,365 +165,110 @@ const { error } = await supabase
 
   if (error) {
     return (
-      <main className="min-h-screen p-8 text-white">
+      <main className="page-container text-white">
         <p className="text-red-400">Error: {error}</p>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen p-8 text-white">
-      <div className="mx-auto max-w-7xl">
+    <main className="page-container text-white">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-  <div>
-    <h1 className="mb-2 text-4xl font-bold">My Flights</h1>
-    <p className="text-slate-300">
-      View, edit, and delete flights saved in your flight log.
-    </p>
-  </div>
+        <div>
+          <h1 className="mb-2 text-3xl font-bold">My Flights</h1>
+          <p className="text-slate-400">Open a flight to see everything about it, edit it or delete it.</p>
+        </div>
 
-  <button
-    type="button"
-    onClick={exportFlightsToCsv}
-    className="inline-flex items-center justify-center rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-2.5 text-sm font-semibold text-sky-300 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-sky-500/20"
-  >
-    Export CSV
-  </button>
-</div>
-
-        <div className="mb-6 grid gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 sm:grid-cols-4">
-  <input
-    type="text"
-    placeholder="Search flights, airlines, airports, aircraft..."
-    value={searchQuery}
-    onChange={(e) => setSearchQuery(e.target.value)}
-    className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none focus:ring-1 focus:ring-sky-400/30 sm:col-span-1"
-  />
-
-  <select
-    aria-label="Filter by airline"
-    value={airlineFilter}
-    onChange={(e) => setAirlineFilter(e.target.value)}
-    className="select-field"
-  >
-    <option value="all">All airlines</option>
-    {uniqueAirlines.map((airline) => (
-      <option key={airline} value={airline}>
-        {airline}
-      </option>
-    ))}
-  </select>
-
-  <select
-    aria-label="Filter by aircraft"
-    value={aircraftFilter}
-    onChange={(e) => setAircraftFilter(e.target.value)}
-    className="select-field"
-  >
-    <option value="all">All aircraft</option>
-    {uniqueAircraftTypes.map((aircraft) => (
-      <option key={aircraft} value={aircraft}>
-        {aircraft}
-      </option>
-    ))}
-  </select>
-
-  <select
-  aria-label="Sort flights"
-  value={sortBy}
-  onChange={(e) => setSortBy(e.target.value)}
-  className="select-field"
->
-  <option value="newest">Newest first</option>
-  <option value="oldest">Oldest first</option>
-  <option value="most_miles">Most miles</option>
-  <option value="least_miles">Least miles</option>
-  <option value="longest">Longest duration</option>
-  <option value="shortest">Shortest duration</option>
-</select>
-</div>
-
-<p className="mb-4 text-sm text-slate-400">
-  Showing {filteredFlights.length} of {flights.length} flights
-</p>
-       
-{filteredFlights.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-8">
-            <p>No flights added yet.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-white/5 shadow-xl">
-            <table className="w-full min-w-[1100px] text-left text-sm">
-              <thead className="bg-white/10 text-slate-200">
-                <tr>
-                  <th className="p-4">Flight</th>
-                  <th className="p-4">Date</th>
-                  <th className="p-4">Airline</th>
-                  <th className="p-4">From</th>
-                  <th className="p-4">To</th>
-                  <th className="p-4">Departure</th>
-                  <th className="p-4">Arrival</th>
-                  <th className="p-4">Aircraft</th>
-                  <th className="p-4">Miles</th>
-                  <th className="p-4">Duration</th>
-                  <th className="p-4">Notes</th>
-                  <th className="p-4 text-right">Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
-              {filteredFlights.map((flight) => {
-                  const isEditing = editingId === flight.id;
-
-                  return (
-                    <React.Fragment key={flight.id}>
-                      <tr className="border-t border-white/10 hover:bg-white/10">
-                      <td className="p-4 font-semibold">
-                        {isEditing ? (
-                          <input
-                            className={inputClass}
-                            value={editForm.flight_number}
-                            onChange={(e) =>
-                              updateEditField("flight_number", e.target.value)
-                            }
-                          />
-                        ) : (
-                          flight.flight_number ? (
-                            <Link
-                              href={`/flights/${flight.id}`}
-                              className="rounded-lg bg-sky-500/10 px-3 py-1 text-sky-300 ring-1 ring-sky-400/20 transition hover:bg-sky-500/20"
-                            >
-                              {flight.flight_number}
-                            </Link>
-                          ) : (
-                            "—"
-                          )
-                        )}
-                      </td>
-
-                      <td className="p-4">
-                        {isEditing ? (
-                          <input
-                            type="date"
-                            className={inputClass}
-                            value={editForm.flight_date}
-                            onChange={(e) =>
-                              updateEditField("flight_date", e.target.value)
-                            }
-                          />
-                        ) : (
-                          formatDate(flight.flight_date)
-                        )}
-                      </td>
-
-                      <td className="p-4">
-  {isEditing ? (
-    <input
-      className={inputClass}
-      value={editForm.airline_name}
-      onChange={(e) =>
-        updateEditField("airline_name", e.target.value)
-      }
-    />
-  ) : (
-    <div className="flex items-center gap-3">
-      {getAirlineLogoPath(flight.flight_number) && (
-        <img
-          src={getAirlineLogoPath(flight.flight_number) || ""}
-          alt={flight.airline_name || "Airline logo"}
-          className="h-7 w-7 rounded bg-white object-contain p-1"
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
-        />
-      )}
-      <span>{flight.airline_name || "—"}</span>
-    </div>
-  )}
-</td>
-
-                      <td className="p-4">
-                        {isEditing ? (
-                          <input
-                            maxLength={3}
-                            className={inputClass}
-                            value={editForm.departure_airport}
-                            onChange={(e) =>
-                              updateEditField("departure_airport", e.target.value)
-                            }
-                          />
-                        ) : (
-                          formatAirport(flight.departure_airport)
-                        )}
-                      </td>
-
-                      <td className="p-4">
-                        {isEditing ? (
-                          <input
-                            maxLength={3}
-                            className={inputClass}
-                            value={editForm.arrival_airport}
-                            onChange={(e) =>
-                              updateEditField("arrival_airport", e.target.value)
-                            }
-                          />
-                        ) : (
-                          formatAirport(flight.arrival_airport)
-                        )}
-                      </td>
-
-                      <td className="p-4">
-    {isEditing ? (
-    <input
-      type="time"
-      className={inputClass}
-      value={editForm.departure_time}
-      onChange={(e) =>
-        updateEditField("departure_time", e.target.value)
-      }
-    />
-  ) : (
-    flight.departure_time
-  ? flight.departure_time.slice(0, 5)
-  : "—"
-  )}
-</td>
-
-<td className="p-4">
-  {isEditing ? (
-    <input
-      type="time"
-      className={inputClass}
-      value={editForm.arrival_time}
-      onChange={(e) =>
-        updateEditField("arrival_time", e.target.value)
-      }
-    />
-  ) : (
-    flight.arrival_time
-  ? flight.arrival_time.slice(0, 5)
-  : "—"
-  )}
-</td>
-
-                      <td className="p-4">
-                        {isEditing ? (
-                          <input
-                            className={inputClass}
-                            value={editForm.aircraft_type}
-                            onChange={(e) =>
-                              updateEditField("aircraft_type", e.target.value)
-                            }
-                          />
-                        ) : (
-                          flight.aircraft_type || "—"
-                        )}
-                      </td>
-
-                      <td className="p-4">
-                        {flight.distance_miles
-                          ? `${Math.round(
-                              Number(flight.distance_miles)
-                            ).toLocaleString()} mi`
-                          : "—"}
-                      </td>
-
-                      <td className="p-4">
-                        {flight.duration_minutes
-                          ? `${Math.floor(flight.duration_minutes / 60)}h ${
-                              flight.duration_minutes % 60
-                            }m`
-                          : "—"}
-                      </td>
-
-                      <td className="p-4">
-  {isEditing ? (
-    <textarea
-      rows={2}
-      className={`${inputClass} resize-none`}
-      value={editForm.notes}
-      onChange={(e) => updateEditField("notes", e.target.value)}
-      placeholder="Optional notes..."
-    />
-  ) : flight.notes ? (
-    <button
-      onClick={() =>
-        setExpandedNoteId(expandedNoteId === flight.id ? null : flight.id)
-      }
-      className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-300 hover:bg-sky-500/20"
-    >
-      {expandedNoteId === flight.id ? "Hide note" : "View note"}
-    </button>
-  ) : (
-    <span className="text-slate-500">—</span>
-  )}
-</td>
-
-                      <td className="p-4 text-right">
-                        {isEditing ? (
-                          <div className="flex justify-end gap-2">
-                            <button
-                              onClick={() => saveEdit(flight.id)}
-                              disabled={savingId === flight.id}
-                              className="inline-flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 transition-all duration-200 hover:scale-[1.03] hover:bg-emerald-500/20 disabled:opacity-60"
-                            >
-                              <Save className="h-4 w-4" />
-                              {savingId === flight.id ? "Saving..." : "Save"}
-                            </button>
-
-                            <button
-                              onClick={cancelEditing}
-                              className="inline-flex items-center gap-2 rounded-lg border border-slate-400/30 bg-slate-500/10 px-3 py-2 text-xs font-medium text-slate-300 transition-all duration-200 hover:scale-[1.03] hover:bg-slate-500/20"
-                            >
-                              <X className="h-4 w-4" />
-                              Cancel
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex justify-end gap-2">
-                            <button
-                              onClick={() => startEditing(flight)}
-                              className="inline-flex items-center gap-2 rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-300 transition-all duration-200 hover:scale-[1.03] hover:bg-sky-500/20"
-                            >
-                              <Pencil className="h-4 w-4" />
-                              Edit
-                            </button>
-
-                            <button
-                              onClick={() => deleteFlight(flight.id)}
-                              disabled={deletingId === flight.id}
-                              className="inline-flex items-center gap-2 rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300 transition-all duration-200 hover:scale-[1.03] hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              {deletingId === flight.id ? "Deleting..." : "Delete"}
-                            </button>
-                          </div>
-                        )}
-                            </td>
-    </tr>
-
-    {expandedNoteId === flight.id && flight.notes && (
-      <tr className="border-t border-white/10 bg-white/5">
-        <td colSpan={12} className="p-4">
-          <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-sky-300">
-              Flight Note
-            </p>
-            <p className="whitespace-pre-wrap text-sm text-slate-300">
-              {flight.notes}
-            </p>
-          </div>
-        </td>
-      </tr>
-    )}
-    </React.Fragment>
-);
-                })}
-              </tbody>
-            </table>
-          </div>
+        {flights.length > 0 && (
+          <button
+            type="button"
+            onClick={() => downloadCsv(filteredFlights.length > 0 ? filteredFlights : flights)}
+            className="inline-flex items-center justify-center rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-2.5 text-sm font-semibold text-sky-300 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-sky-500/20"
+          >
+            Export CSV
+          </button>
         )}
       </div>
+
+      {flights.length === 0 ? (
+        <div className="glass-card p-8">
+          <p className="mb-4 text-slate-300">You have no flights yet.</p>
+          <Link href="/add-flight" className="font-semibold text-sky-300 hover:text-sky-200">
+            Add your first flight
+          </Link>
+        </div>
+      ) : (
+        <>
+          <div className="mb-6 grid gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 sm:grid-cols-2 lg:grid-cols-4">
+            <input
+              type="search"
+              aria-label="Search flights"
+              placeholder="Search flights..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full appearance-none rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none focus:ring-1 focus:ring-sky-400/30"
+            />
+
+            <select
+              aria-label="Filter by airline"
+              value={airlineFilter}
+              onChange={(e) => setAirlineFilter(e.target.value)}
+              className="select-field"
+            >
+              <option value="all">All airlines</option>
+              {uniqueValues(flights.map((flight) => flight.airline_name)).map((airline) => (
+                <option key={airline} value={airline}>
+                  {airline}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by aircraft"
+              value={aircraftFilter}
+              onChange={(e) => setAircraftFilter(e.target.value)}
+              className="select-field"
+            >
+              <option value="all">All aircraft</option>
+              {uniqueValues(flights.map((flight) => flight.aircraft_type)).map((aircraft) => (
+                <option key={aircraft} value={aircraft}>
+                  {aircraft}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Sort flights"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="select-field"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="most_miles">Most miles</option>
+              <option value="least_miles">Least miles</option>
+              <option value="longest">Longest duration</option>
+              <option value="shortest">Shortest duration</option>
+            </select>
+          </div>
+
+          <p className="mb-4 text-sm text-slate-400">
+            Showing {filteredFlights.length} of {flights.length} flights
+          </p>
+
+          {filteredFlights.length === 0 ? (
+            <div className="glass-card p-8 text-slate-300">No flights match your search and filters.</div>
+          ) : (
+            <ul className="space-y-3">
+              {filteredFlights.map((flight) => (
+                <li key={flight.id}>
+                  <FlightCard flight={flight} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </main>
   );
 }

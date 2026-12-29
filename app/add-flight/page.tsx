@@ -1,4 +1,4 @@
-import { AddFlightForm } from "@/components/add-flight-form";
+import { FlightForm } from "@/components/flight-form";
 
 export default function AddFlightPage() {
   return (
@@ -19,7 +19,7 @@ export default function AddFlightPage() {
             </p>
           </div>
 
-          <AddFlightForm />
+          <FlightForm />
         </div>
 
         <div className="space-y-6">
@@ -36,7 +36,7 @@ export default function AddFlightPage() {
               </li>
               <li className="flex gap-2">
                 <span className="text-sky-400">•</span>
-                Aircraft type and notes are optional.
+                Aircraft type, notes, seat, class and tail number are optional.
               </li>
             </ul>
           </div>
