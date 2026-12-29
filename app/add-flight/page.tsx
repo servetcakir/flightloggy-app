@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FlightForm } from "@/components/flight-form";
 
 export default function AddFlightPage() {
@@ -39,6 +40,14 @@ export default function AddFlightPage() {
                 Aircraft type, notes, seat, class and tail number are optional.
               </li>
             </ul>
+          </div>
+
+          <div className="glass-card p-6 text-sm">
+            <h3 className="mb-3 font-semibold text-white">Have many flights?</h3>
+            <p className="mb-3 text-slate-400">Add them all at once from a CSV file.</p>
+            <Link href="/import" className="font-semibold text-sky-300 hover:text-sky-200">
+              Import flights
+            </Link>
           </div>
         </div>
       </div>

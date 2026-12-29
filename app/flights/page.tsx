@@ -17,6 +17,9 @@ const sorters: Record<string, (a: Flight, b: Flight) => number> = {
   shortest: (a, b) => Number(a.duration_minutes || 0) - Number(b.duration_minutes || 0),
 };
 
+const csvButtonClass =
+  "inline-flex items-center justify-center rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-2.5 text-sm font-semibold text-sky-300 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-sky-500/20";
+
 function uniqueValues(values: (string | null)[]) {
   return Array.from(new Set(values.filter(Boolean))) as string[];
 }
@@ -180,13 +183,18 @@ export default function FlightsPage() {
         </div>
 
         {flights.length > 0 && (
-          <button
-            type="button"
-            onClick={() => downloadCsv(filteredFlights.length > 0 ? filteredFlights : flights)}
-            className="inline-flex items-center justify-center rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-2.5 text-sm font-semibold text-sky-300 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-sky-500/20"
-          >
-            Export CSV
-          </button>
+          <div className="grid grid-cols-2 gap-3 sm:flex">
+            <Link href="/import" className={csvButtonClass}>
+              Import CSV
+            </Link>
+            <button
+              type="button"
+              onClick={() => downloadCsv(filteredFlights.length > 0 ? filteredFlights : flights)}
+              className={csvButtonClass}
+            >
+              Export CSV
+            </button>
+          </div>
         )}
       </div>
 
@@ -195,6 +203,10 @@ export default function FlightsPage() {
           <p className="mb-4 text-slate-300">You have no flights yet.</p>
           <Link href="/add-flight" className="font-semibold text-sky-300 hover:text-sky-200">
             Add your first flight
+          </Link>
+          <span className="text-slate-400"> or </span>
+          <Link href="/import" className="font-semibold text-sky-300 hover:text-sky-200">
+            import many from a CSV file
           </Link>
         </div>
       ) : (

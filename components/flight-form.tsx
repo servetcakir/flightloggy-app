@@ -4,6 +4,7 @@ import { AirportCombobox } from "@/components/airport-combobox";
 import { useState } from "react";
 import { ChevronDown, Save } from "lucide-react";
 import { dateToDateString } from "@/lib/date";
+import { calculateDistanceMiles } from "@/lib/distance";
 import { calculateDurationMinutes } from "@/lib/duration";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -91,31 +92,6 @@ export function FlightForm({ flight, onSaved, onCancel }: FlightFormProps) {
     }));
   }
   
-  function calculateDistanceMiles(
-    lat1: number,
-    lon1: number,
-    lat2: number,
-    lon2: number
-  ) {
-    const earthRadiusMiles = 3958.8;
-
-    const toRadians = (degrees: number) => degrees * (Math.PI / 180);
-
-    const dLat = toRadians(lat2 - lat1);
-    const dLon = toRadians(lon2 - lon1);
-
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(toRadians(lat1)) *
-        Math.cos(toRadians(lat2)) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-    return Math.round(earthRadiusMiles * c);
-  }
-
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setSuccessMessage(null);
