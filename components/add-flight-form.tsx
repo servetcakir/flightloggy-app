@@ -3,12 +3,15 @@
 import { AirportCombobox } from "@/components/airport-combobox";
 import { useEffect, useState } from "react";
 import { Save } from "lucide-react";
+import { dateToDateString } from "@/lib/date";
 import { calculateDurationMinutes } from "@/lib/duration";
 import { createClient } from "@/lib/supabase/client";
 import { emptyFlightForm, type FlightFormData } from "@/lib/types/flight";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { airlines, getAirlineNameFromFlightNumber } from "@/lib/data/airlines";
+import { aircraftTypes } from "@/lib/data/aircraft-types";
+import { popularAircraft, popularAirlines, popularFirst } from "@/lib/data/popular";
 import { SimpleCombobox } from "@/components/simple-combobox";
 
 type Airport = {
@@ -21,101 +24,11 @@ type Airport = {
   timezone: string | null;
 };
 
-const aircraftTypes = [
-  "Airbus A220-100",
-  "Airbus A220-300",
-  "Airbus A318",
-  "Airbus A319",
-  "Airbus A319neo",
-  "Airbus A320",
-  "Airbus A320neo",
-  "Airbus A321",
-  "Airbus A321neo",
-  "Airbus A321LR",
-  "Airbus A321XLR",
-  "Airbus A330-200",
-  "Airbus A330-300",
-  "Airbus A330-800neo",
-  "Airbus A330-900neo",
-  "Airbus A350-900",
-  "Airbus A350-1000",
-  "Airbus A380-800",
-  "Airbus A300-600",
-  "Airbus A310-300",
-  "Airbus A340-200",
-  "Airbus A340-300",
-  "Airbus A340-500",
-  "Airbus A340-600",
-  "Boeing 717-200",
-  "Boeing 727-200",
-  "Boeing 737-100",
-  "Boeing 737-200",
-  "Boeing 737-300",
-  "Boeing 737-400",
-  "Boeing 737-500",
-  "Boeing 737-600",
-  "Boeing 737-700",
-  "Boeing 737-800",
-  "Boeing 737-900",
-  "Boeing 737 MAX 7",
-  "Boeing 737 MAX 8",
-  "Boeing 737 MAX 9",
-  "Boeing 737 MAX 10",
-  "Boeing 747-100",
-  "Boeing 747-200",
-  "Boeing 747-300",
-  "Boeing 747-400",
-  "Boeing 747-8",
-  "Boeing 757-200",
-  "Boeing 757-300",
-  "Boeing 767-200",
-  "Boeing 767-300",
-  "Boeing 767-400",
-  "Boeing 777-200",
-  "Boeing 777-200ER",
-  "Boeing 777-300",
-  "Boeing 777-300ER",
-  "Boeing 777-9",
-  "Boeing 787-3",
-  "Boeing 787-8",
-  "Boeing 787-9",
-  "Boeing 787-10",
-  "Embraer E135",
-  "Embraer E140",
-  "Embraer E145",
-  "Embraer E170",
-  "Embraer E175",
-  "Embraer E190",
-  "Embraer E190-E2",
-  "Embraer E195",
-  "Embraer E195-E2",
-  "Embraer Lineage 1000",
-  "ATR 42-500",
-  "ATR 42-600",
-  "ATR 72-500",
-  "ATR 72-600",
-  "Bombardier CRJ100",
-  "Bombardier CRJ200",
-  "Bombardier CRJ700",
-  "Bombardier CRJ900",
-  "Bombardier CRJ1000",
-  "Bombardier Dash 8 Q400",
-  "De Havilland Dash 8-100",
-  "De Havilland Dash 8-200",
-  "De Havilland Dash 8-300",
-  "COMAC ARJ21",
-  "COMAC C919",
-  "Sukhoi Superjet 100",
-  "Antonov An-24",
-  "Antonov An-148",
-  "Antonov An-225",
-  "Lockheed C-130 Hercules",
-  "Boeing KC-46 Pegasus",
-  "Airbus A400M",
-  "Boeing E-3 Sentry",
-];
-
-const airlineOptions = airlines.map((airline) => airline.name);
+const airlineOptions = popularFirst(
+  airlines.map((airline) => airline.name),
+  popularAirlines
+);
+const aircraftOptions = popularFirst(aircraftTypes, popularAircraft);
 
 const inputClassName =
   "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-slate-300 placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none focus:ring-1 focus:ring-sky-400/30";
@@ -125,11 +38,6 @@ const labelClassName = "text-sm font-medium text-sky-200/80";
 function dateStringToDate(value: string) {
   if (!value) return null;
   return new Date(`${value}T12:00:00`);
-}
-
-function dateToDateString(date: Date | null) {
-  if (!date) return "";
-  return date.toISOString().split("T")[0];
 }
 
 function timeStringToDate(value: string) {
@@ -444,7 +352,7 @@ const arrivalAirport = selectedAirports?.find(
   <SimpleCombobox
     label="Aircraft Type"
     value={form.aircraft_type}
-    options={aircraftTypes}
+    options={aircraftOptions}
     placeholder="e.g. Boeing 787-9"
     onChange={(value) => updateField("aircraft_type", value)}
   />

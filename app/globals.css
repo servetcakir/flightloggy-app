@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    /* Tells the browser to draw its own menus, scrollbars and pickers dark. */
+    color-scheme: dark;
     --background: 222 47% 6%;
     --foreground: 210 40% 98%;
     --card: 222 47% 8%;
@@ -47,6 +49,18 @@
 
   .glass-card-hover {
     @apply glass-card transition-all duration-300 hover:border-sky-400/30 hover:bg-white/10 hover:shadow-sky-500/10;
+  }
+
+  /* appearance-none, because Safari on a Mac draws its own glossy menu button. */
+  .select-field {
+    @apply w-full appearance-none rounded-xl border border-white/10 bg-white/5 bg-no-repeat py-2.5 pl-4 pr-10 text-sm text-white focus:border-sky-400/50 focus:outline-none focus:ring-1 focus:ring-sky-400/30;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+  }
+
+  .select-field option {
+    @apply bg-slate-900 text-white;
   }
 
   .page-container {

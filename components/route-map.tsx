@@ -344,7 +344,7 @@ export function RouteMap({ compact = false }: { compact?: boolean }) {
       positions={segment}
       pathOptions={{
         color: "#38bdf8",
-        weight: 1.25,
+        weight: 1.6,
         opacity: 0.5,
       }}
     />

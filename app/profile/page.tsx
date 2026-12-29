@@ -20,6 +20,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { pickFeatured } from "@/lib/achievements";
 import { createClient } from "@/lib/supabase/client";
 import imageCompression from 'browser-image-compression'
 
@@ -662,23 +663,7 @@ const rankProgress =
       (unlockedAchievements / achievements.length) * 100
     );
 
-    const earnedAchievements = achievements.filter(
-      (achievement) => achievement.unlocked
-    );
-    
-    const lockedAchievements = achievements
-      .filter((achievement) => !achievement.unlocked)
-      .sort((a, b) => {
-        const progressA = a.progress / a.target;
-        const progressB = b.progress / b.target;
-    
-        return progressB - progressA;
-      });
-    
-    const featuredAchievements = [
-      ...earnedAchievements.slice(0, 3),
-      ...lockedAchievements.slice(0, 3),
-    ];
+    const featuredAchievements = pickFeatured(achievements);
 
     return (
       <main className="page-container">

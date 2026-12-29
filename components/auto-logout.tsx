@@ -1,15 +1,34 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { createActivityClock } from "@/lib/inactivity";
 import { createClient } from "@/lib/supabase/client";
 
-const INACTIVITY_LIMIT = 30 * 60 * 1000; // 30 minutes
+const CHECK_EVERY = 30 * 1000;
+const RECORD_EVERY = 5 * 1000;
 
+const activityEvents = [
+  "mousemove",
+  "mousedown",
+  "keydown",
+  "scroll",
+  "touchstart",
+  "click",
+];
+
+function getStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Signs this browser out after 30 minutes without activity in any tab. */
 export function AutoLogout() {
   const router = useRouter();
   const pathname = usePathname();
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const publicPages = ["/", "/auth", "/auth/update-password"];
@@ -17,45 +36,57 @@ export function AutoLogout() {
     if (publicPages.includes(pathname)) return;
 
     const supabase = createClient();
+    const clock = createActivityClock(getStorage());
+    let recordedAt = Date.now();
+    let checking = false;
 
-    async function logoutUser() {
-      await supabase.auth.signOut();
-      router.push("/auth");
-      router.refresh();
+    async function logoutIfExpired() {
+      if (checking || !clock.isExpired()) return;
+
+      checking = true;
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        // Pages such as the privacy policy are open to visitors too.
+        if (!session) return;
+
+        // "local" leaves the person's other devices signed in.
+        await supabase.auth.signOut({ scope: "local" });
+        router.push("/auth");
+        router.refresh();
+      } finally {
+        checking = false;
+      }
     }
 
-    function resetTimer() {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
+    function handleActivity() {
+      // After sleep, the first mouse move must not count as staying active.
+      if (clock.isExpired()) {
+        logoutIfExpired();
+        return;
       }
 
-      timeoutRef.current = setTimeout(() => {
-        logoutUser();
-      }, INACTIVITY_LIMIT);
+      if (Date.now() - recordedAt < RECORD_EVERY) return;
+
+      recordedAt = Date.now();
+      clock.record();
     }
 
-    const activityEvents = [
-      "mousemove",
-      "mousedown",
-      "keydown",
-      "scroll",
-      "touchstart",
-      "click",
-    ];
+    clock.record();
 
+    const interval = setInterval(logoutIfExpired, CHECK_EVERY);
+    document.addEventListener("visibilitychange", logoutIfExpired);
     activityEvents.forEach((event) => {
-      window.addEventListener(event, resetTimer);
+      window.addEventListener(event, handleActivity, { passive: true });
     });
 
-    resetTimer();
-
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", logoutIfExpired);
       activityEvents.forEach((event) => {
-        window.removeEventListener(event, resetTimer);
+        window.removeEventListener(event, handleActivity);
       });
     };
   }, [pathname, router]);

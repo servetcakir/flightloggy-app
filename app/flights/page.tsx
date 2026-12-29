@@ -522,9 +522,10 @@ const { error } = await supabase
   />
 
   <select
+    aria-label="Filter by airline"
     value={airlineFilter}
     onChange={(e) => setAirlineFilter(e.target.value)}
-    className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white focus:border-sky-400/50 focus:outline-none focus:ring-1 focus:ring-sky-400/30"
+    className="select-field"
   >
     <option value="all">All airlines</option>
     {uniqueAirlines.map((airline) => (
@@ -535,9 +536,10 @@ const { error } = await supabase
   </select>
 
   <select
+    aria-label="Filter by aircraft"
     value={aircraftFilter}
     onChange={(e) => setAircraftFilter(e.target.value)}
-    className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white focus:border-sky-400/50 focus:outline-none focus:ring-1 focus:ring-sky-400/30"
+    className="select-field"
   >
     <option value="all">All aircraft</option>
     {uniqueAircraftTypes.map((aircraft) => (
@@ -548,9 +550,10 @@ const { error } = await supabase
   </select>
 
   <select
+  aria-label="Sort flights"
   value={sortBy}
   onChange={(e) => setSortBy(e.target.value)}
-  className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white focus:border-sky-400/50 focus:outline-none focus:ring-1 focus:ring-sky-400/30"
+  className="select-field"
 >
   <option value="newest">Newest first</option>
   <option value="oldest">Oldest first</option>
