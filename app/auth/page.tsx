@@ -173,6 +173,20 @@ function AuthContent() {
             </p>
           )}
 
+          {mode === "signup" && (
+            <p className="text-sm text-slate-400">
+              By signing up, you agree to the{" "}
+              <Link href="/terms" target="_blank" className="text-sky-300 underline underline-offset-2 hover:text-sky-200">
+                Terms of Service
+              </Link>{" "}
+              and confirm that you have read the{" "}
+              <Link href="/privacy" target="_blank" className="text-sky-300 underline underline-offset-2 hover:text-sky-200">
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          )}
+
           <button
             type="submit"
             disabled={loading}

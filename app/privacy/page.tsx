@@ -1,93 +1,114 @@
-import { BackToHomeLink } from "@/components/back-to-home-link";
+import type { Metadata } from "next";
+import { PolicyPage, PolicySection, policyLinkClass } from "@/components/policy-page";
+
+export const metadata: Metadata = { title: "Privacy Policy | FlightLoggy" };
+
+const email = (
+  <a href="mailto:support@flightloggy.com" className={policyLinkClass}>
+    support@flightloggy.com
+  </a>
+);
 
 export default function PrivacyPage() {
   return (
-    <main className="page-container">
-      <div className="glass-card mx-auto max-w-3xl p-8">
-        <h1 className="mb-4 text-3xl font-bold text-white">Privacy Policy</h1>
+    <PolicyPage title="Privacy Policy" updated="December 30, 2026">
+      <p>
+        FlightLoggy is a personal flight logbook, run by Servet Cakir, an independent developer. This page explains
+        what FlightLoggy stores about you, who can see it, and how to remove it.
+      </p>
 
-        <p className="mb-6 text-sm text-slate-400">
-          Last updated: December 2026
+      <PolicySection title="Information we collect">
+        <ul>
+          <li>Your account: email address and password. We never see your password, only a protected form of it is stored.</li>
+          <li>Your profile: display name and, if you add one, a photo.</li>
+          <li>
+            Your flights: flight number, airline, airports, aircraft, dates, times, distance, duration and any notes
+            you write.
+          </li>
+          <li>
+            Usage: which page was opened, how fast it loaded, the site you came from, your browser, device type and
+            approximate location, such as a city.
+          </li>
+          <li>
+            Technical records: our hosting providers process your IP address and similar details to deliver the site,
+            sign you in and stop abuse.
+          </li>
+        </ul>
+      </PolicySection>
+
+      <PolicySection title="How we use it">
+        <p>
+          We use it to run your account, show your flights and statistics, send account emails such as a password
+          reset, keep the service secure, and find out what to improve. We do not sell your data, show ads or use your
+          flights for marketing.
         </p>
+      </PolicySection>
 
-        <div className="space-y-5 text-sm leading-relaxed text-slate-300">
-          <p>
-            FlightLoggy is a personal flight logging application. We collect only
-            the information needed to provide the service.
-          </p>
+      <PolicySection title="Who can see it">
+        <ul>
+          <li>Other users cannot see your flights, notes or email address.</li>
+          <li>
+            Your profile photo has a public web address. It is not listed anywhere, but anyone who has the exact
+            address can open it. Do not upload a photo you want to keep private.
+          </li>
+          <li>
+            The developer can access the database to run and repair the service, and looks at your data only when that
+            is needed or when you ask for help.
+          </li>
+        </ul>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Information we collect
-            </h2>
-            <p>
-              We may collect your email address, profile information, uploaded
-              avatar, and flight log data such as airlines, airports, aircraft,
-              dates, times, notes, distances, and durations.
-            </p>
-          </section>
+      <PolicySection title="Services we use">
+        <ul>
+          <li>Supabase stores accounts, flights and photos, and handles sign-in.</li>
+          <li>
+            Vercel hosts the site. Its Web Analytics and Speed Insights measure visits and loading speed. They are
+            designed not to connect a visit to your name, account or IP address.
+          </li>
+          <li>Cloudflare passes traffic to the site and protects it from attacks.</li>
+        </ul>
+        <p>
+          They handle data on our behalf and may process it in the United States and other countries. We may also share
+          data when the law requires it.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              How we use your information
-            </h2>
-            <p>
-              We use your information to create your account, store your flight
-              history, display statistics, manage authentication, and improve
-              FlightLoggy.
-            </p>
-          </section>
+      <PolicySection title="Cookies">
+        <p>
+          FlightLoggy uses cookies to keep you signed in, and Cloudflare may set one to tell people from bots. Your
+          browser may also store small settings that make the site work. There are no advertising cookies.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Data storage
-            </h2>
-            <p>
-              FlightLoggy uses Supabase for authentication, database storage,
-              and file storage. Your flight data is protected so that only your
-              account can access it.
-            </p>
-          </section>
+      <PolicySection title="How long we keep it">
+        <p>
+          We keep your account and flights until you delete them. You can delete a flight at any time, or your whole
+          account from your profile page. Deleting the account removes your email, sign-in, profile photo and all saved
+          flights. Copies in our providers&apos; backups and technical records can remain for a limited time.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Data sharing
-            </h2>
-            <p>
-              We do not sell your personal data. We only use trusted service
-              providers necessary to operate FlightLoggy.
-            </p>
-          </section>
+      <PolicySection title="Your choices">
+        <p>
+          You can see and correct your data in the app, and export your flights as a CSV file. Depending on where you
+          live, you may have more rights, such as asking for a copy of all your data or objecting to how it is used.
+          Write to {email} and we will help, wherever you live.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Deleting your account
-            </h2>
-            <p>
-              You can delete your account from your profile page. This removes
-              your email, sign-in, profile photo and all saved flights.
-            </p>
-          </section>
+      <PolicySection title="Children">
+        <p>
+          FlightLoggy is not meant for children under 13. If you believe a child has made an account, tell us and we
+          will delete it.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Contact
-            </h2>
-            <p>
-              For privacy questions, contact us at{" "}
-              <a
-                href="mailto:support@flightloggy.com"
-                className="text-sky-300 hover:text-sky-200"
-              >
-                support@flightloggy.com
-              </a>
-              .
-            </p>
-          </section>
-        </div>
-
-        <BackToHomeLink />
-      </div>
-    </main>
+      <PolicySection title="Changes and contact">
+        <p>
+          When this policy changes, we update the date above. If a change matters to how your data is used, we will
+          point it out on the site or by email. For questions, write to {email}.
+        </p>
+      </PolicySection>
+    </PolicyPage>
   );
 }

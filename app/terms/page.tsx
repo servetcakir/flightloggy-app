@@ -1,96 +1,78 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { BackToHomeLink } from "@/components/back-to-home-link";
+import { PolicyPage, PolicySection, policyLinkClass } from "@/components/policy-page";
+
+export const metadata: Metadata = { title: "Terms of Service | FlightLoggy" };
 
 export default function TermsPage() {
   return (
-    <main className="page-container">
-      <div className="glass-card mx-auto max-w-3xl p-8">
-        <h1 className="mb-4 text-3xl font-bold text-white">
-          Terms of Service
-        </h1>
+    <PolicyPage title="Terms of Service" updated="December 30, 2026">
+      <p>
+        FlightLoggy is run by Servet Cakir, an independent developer. By using this website, you agree to these terms.
+        The{" "}
+        <Link href="/privacy" className={policyLinkClass}>
+          Privacy Policy
+        </Link>{" "}
+        explains how your data is handled.
+      </p>
 
-        <p className="mb-6 text-sm text-slate-400">
-          Last updated: June 2026
+      <PolicySection title="Use of FlightLoggy">
+        <p>
+          FlightLoggy is a personal logbook for tracking flights, aircraft, airlines, airports, notes and travel
+          statistics. You are responsible for the accuracy of what you enter. Distances and durations are estimates. Do
+          not use FlightLoggy for navigation, or as an official record of pilot hours.
         </p>
+      </PolicySection>
 
-        <div className="space-y-5 text-sm leading-relaxed text-slate-300">
-          <p>
-            Welcome to FlightLoggy. By using this website, you agree to these
-            Terms of Service.
-          </p>
+      <PolicySection title="Your account">
+        <p>
+          You must be at least 13 years old, and old enough to agree to these terms where you live. Use a strong
+          password, keep it private, and tell us if someone else has used your account.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Use of FlightLoggy
-            </h2>
-            <p>
-              FlightLoggy is provided as a personal aviation logbook for
-              tracking flights, aircraft, airlines, airports, notes, and travel
-              statistics. You are responsible for the accuracy of the data you
-              enter.
-            </p>
-          </section>
+      <PolicySection title="Your content">
+        <p>
+          Your flights, notes and photos stay yours. You allow us to store and show them only as needed to run the
+          service for you. Upload only photos you have the right to use.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Account responsibility
-            </h2>
-            <p>
-              You are responsible for keeping your account secure and for any
-              activity that occurs under your account. Please use a strong
-              password and keep your login information private.
-            </p>
-          </section>
+      <PolicySection title="Acceptable use">
+        <p>
+          Do not misuse FlightLoggy, attempt to access other users&apos; data, interfere with the service, upload
+          harmful content, or use the service for unlawful purposes. We may close an account that does.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Data and availability
-            </h2>
-            <p>
-              We try to keep FlightLoggy reliable, but we cannot guarantee that
-              the service will always be available, error-free, or uninterrupted.
-              You should export your data periodically if you want an offline
-              copy.
-            </p>
-          </section>
+      <PolicySection title="Availability and changes">
+        <p>
+          We try to keep FlightLoggy reliable, but it is an early version and we cannot guarantee that it will always
+          be available or free of errors. Features may change or be removed. Export your flights from time to time if
+          you want an offline copy.
+        </p>
+        <p>
+          FlightLoggy is provided as it is. As far as the law allows, we are not responsible for losses that come from
+          using it or from not being able to use it. Nothing here limits rights that the law gives you.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Acceptable use
-            </h2>
-            <p>
-              Do not misuse FlightLoggy, attempt to access other users&apos;
-              data, interfere with the service, upload harmful content, or use
-              the service for unlawful purposes.
-            </p>
-          </section>
+      <PolicySection title="Airline names and logos">
+        <p>
+          Airline names and logos belong to their owners. FlightLoggy shows them to identify flights and is not
+          connected to any airline.
+        </p>
+      </PolicySection>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Changes to the service
-            </h2>
-            <p>
-              FlightLoggy may change, improve, or remove features over time,
-              especially during the alpha stage.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-white">
-              Contact
-            </h2>
-            <p>
-              For questions about these terms, contact us through the{" "}
-              <Link href="/contact" className="text-sky-300 hover:text-sky-200">
-                Contact page
-              </Link>
-              .
-            </p>
-          </section>
-        </div>
-
-        <BackToHomeLink />
-      </div>
-    </main>
+      <PolicySection title="Changes to these terms and contact">
+        <p>
+          When these terms change, we update the date above. For questions, use the{" "}
+          <Link href="/contact" className={policyLinkClass}>
+            Contact page
+          </Link>
+          .
+        </p>
+      </PolicySection>
+    </PolicyPage>
   );
 }
