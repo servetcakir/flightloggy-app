@@ -3,7 +3,8 @@
 import "leaflet/dist/leaflet.css";
 
 import type { MultiPolygon } from "geojson";
-import { latLng } from "leaflet";
+import { canvas, latLng } from "leaflet";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   CircleMarker,
@@ -13,6 +14,7 @@ import {
   Polyline,
   Popup,
 } from "react-leaflet";
+import { airportHref, countValues } from "@/lib/places";
 import { createClient } from "@/lib/supabase/client";
 import { loadAirports, loadFlights } from "@/lib/supabase/flights";
 
@@ -139,6 +141,19 @@ export function RouteMap({ compact = false }: { compact?: boolean }) {
   const [error, setError] = useState("");
   const [mapReady, setMapReady] = useState(false);
   const [world, setWorld] = useState<MultiPolygon | null>(null);
+
+  // The dots are small, so a tap close to one counts too.
+  const [renderer] = useState(() => canvas({ tolerance: 8 }));
+
+  const visits = useMemo(
+    () =>
+      new Map(
+        countValues(
+          routes.flatMap((route) => Array.from(new Set([route.from.iata_code, route.to.iata_code])))
+        ).map(({ name, count }) => [name, count])
+      ),
+    [routes]
+  );
 
   const airports = useMemo(() => {
     const airportMap = new Map<string, Airport>();
@@ -267,6 +282,7 @@ export function RouteMap({ compact = false }: { compact?: boolean }) {
         maxBoundsViscosity={1.0}
         worldCopyJump={false}
         preferCanvas
+        renderer={renderer}
         scrollWheelZoom={!compact}
         zoomControl={!compact}
         attributionControl={!compact}
@@ -287,8 +303,8 @@ export function RouteMap({ compact = false }: { compact?: boolean }) {
                 attribution="Made with Natural Earth"
                 coordsToLatLng={([lng, lat]) => latLng(lat, lng + offset)}
                 style={{
-                  color: "#43546f",
-                  weight: 0.6,
+                  color: "#6b81a3",
+                  weight: 0.8,
                   fillColor: "#24334b",
                   fillOpacity: 1,
                 }}
@@ -310,6 +326,7 @@ export function RouteMap({ compact = false }: { compact?: boolean }) {
     <Polyline
       key={`${route.id}-${index}`}
       positions={segment}
+      interactive={false}
       pathOptions={{
         color: "#38bdf8",
         weight: 1.6,
@@ -339,6 +356,10 @@ export function RouteMap({ compact = false }: { compact?: boolean }) {
                 <br />
                 {airport.city}
                 {airport.country ? `, ${airport.country}` : ""}
+                <br />
+                <Link href={airportHref(airport.iata_code)}>
+                  See your {visits.get(airport.iata_code) === 1 ? "flight" : `${visits.get(airport.iata_code)} flights`}
+                </Link>
               </div>
             </Popup>
           </CircleMarker>

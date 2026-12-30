@@ -20,6 +20,7 @@ import { aircraftSpecs } from "@/lib/data/aircraft-specs";
 import { getAirlineLogoPathFromName } from "@/lib/data/airlines";
 import { FlightForm } from "@/components/flight-form";
 import { formatDate, formatDuration, formatMiles, formatTime } from "@/lib/flight-format";
+import { airlineHref, airportHref } from "@/lib/places";
 import { getCabinClassLabel, type Flight } from "@/lib/types/flight";
 
 export default function FlightDetailsPage() {
@@ -277,7 +278,13 @@ export default function FlightDetailsPage() {
   <p className="text-sm text-slate-400">From</p>
 
   <p className="text-5xl font-bold text-white">
-    {flight.departure_airport || "—"}
+    {flight.departure_airport ? (
+      <Link href={airportHref(flight.departure_airport)} className="transition hover:text-sky-300">
+        {flight.departure_airport}
+      </Link>
+    ) : (
+      "—"
+    )}
   </p>
 
   {departureAirportName && (
@@ -295,7 +302,13 @@ export default function FlightDetailsPage() {
   <p className="text-sm text-slate-400">To</p>
 
   <p className="text-5xl font-bold text-white">
-    {flight.arrival_airport || "—"}
+    {flight.arrival_airport ? (
+      <Link href={airportHref(flight.arrival_airport)} className="transition hover:text-sky-300">
+        {flight.arrival_airport}
+      </Link>
+    ) : (
+      "—"
+    )}
   </p>
 
   {arrivalAirportName && (
@@ -324,7 +337,16 @@ export default function FlightDetailsPage() {
     </p>
 
     <p className="text-sm text-slate-400">
-      {flight.airline_name || "Unknown Airline"}
+      {flight.airline_name ? (
+        <Link
+          href={airlineHref(flight.airline_name)}
+          className="underline decoration-sky-400/40 underline-offset-4 hover:text-sky-300"
+        >
+          {flight.airline_name}
+        </Link>
+      ) : (
+        "Unknown Airline"
+      )}
       {flight.aircraft_type ? ` · ${flight.aircraft_type}` : ""}
     </p>
   </div>

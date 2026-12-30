@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Building2, Clock, MapPin, Plane, Route } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { loadAirports, loadFlights } from "@/lib/supabase/flights";
+import { airlineHref, airportHref } from "@/lib/places";
 import { aircraftSpecs } from "@/lib/data/aircraft-specs";
 import { getAirlineLogoPathFromName } from "@/lib/data/airlines";
 
@@ -22,6 +24,7 @@ type Flight = {
 type RankingItem = {
   name: string;
   count: number;
+  href?: string;
 };
 
 function getTopItems(items: string[], limit = 5): RankingItem[] {
@@ -116,7 +119,7 @@ export default function StatsPage() {
     flights
       .map((flight) => flight.airline_name || "")
       .filter(Boolean)
-  );
+  ).map((item) => ({ ...item, href: airlineHref(item.name) }));
 
   const topAircraft = getTopItems(
     flights
@@ -141,6 +144,7 @@ export default function StatsPage() {
       .filter(Boolean)
   ).map((item) => ({
     ...item,
+    href: airportHref(item.name),
     name: formatAirport(item.name),
   }));
 
@@ -246,7 +250,14 @@ export default function StatsPage() {
 
   <div>
     <p className="font-medium text-white">
-      {index + 1}. {item.name}
+      {index + 1}.{" "}
+      {item.href ? (
+        <Link href={item.href} className="underline decoration-sky-400/40 underline-offset-4 hover:text-sky-300">
+          {item.name}
+        </Link>
+      ) : (
+        item.name
+      )}
     </p>
 
     <p className="text-sm text-slate-400">
