@@ -3,6 +3,9 @@ import { test } from "node:test";
 import {
   airlineHref,
   countValues,
+  countryName,
+  longestFlight,
+  share,
   decodeParam,
   flightsAtAirport,
   flightsWithAirline,
@@ -64,4 +67,27 @@ test("airline names survive the address, whatever they hold", () => {
     assert.equal(decodeParam(airlineHref(name).replace("/airlines/", "")), name);
   }
   assert.equal(decodeParam("100%"), "100%");
+});
+
+test("writes country codes as names", () => {
+  assert.equal(countryName("US"), "United States");
+  assert.equal(countryName("Germany"), "Germany");
+  assert.equal(countryName(null), null);
+});
+
+test("finds the longest flight, and none when no distance is saved", () => {
+  assert.equal(longestFlight([{ distance_miles: 5 }, { distance_miles: null }, { distance_miles: 9 }])?.distance_miles, 9);
+  assert.equal(longestFlight([{ distance_miles: null }]), null);
+  assert.equal(longestFlight([]), null);
+});
+
+test("never rounds a part to nothing or to everything", () => {
+  assert.deepEqual([share(1, 1200), share(1199, 1200), share(5, 5), share(1, 3), share(0, 3), share(0, 0)], [
+    "under 1%",
+    "99%",
+    "100%",
+    "33%",
+    "0%",
+    "0%",
+  ]);
 });

@@ -115,6 +115,9 @@ export default function FlightsPage() {
         <div>
           <h1 className="mb-2 text-3xl font-bold">My Flights</h1>
           <p className="text-slate-400">Open a flight to see everything about it, edit it or delete it.</p>
+          <Link href="/timeline" className="mt-2 inline-block text-sm font-semibold text-sky-300 hover:text-sky-200">
+            See your timeline
+          </Link>
         </div>
 
         {flights.length > 0 && (

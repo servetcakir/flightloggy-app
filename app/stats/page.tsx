@@ -1,429 +1,139 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Building2, Clock, MapPin, Plane, Route } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { loadAirports, loadFlights } from "@/lib/supabase/flights";
-import { airlineHref, airportHref } from "@/lib/places";
+import { useState } from "react";
+import { AircraftInfo } from "@/components/aircraft-info";
+import { PeriodChart } from "@/components/period-chart";
+import { PlaceList } from "@/components/place-page";
 import { aircraftSpecs } from "@/lib/data/aircraft-specs";
-import { getAirlineLogoPathFromName } from "@/lib/data/airlines";
-
-type Flight = {
-  id: string;
-  flight_number: string | null;
-  flight_date: string | null;
-  airline_name: string | null;
-  departure_airport: string | null;
-  arrival_airport: string | null;
-  aircraft_type: string | null;
-  distance_miles: number | null;
-  duration_minutes: number | null;
-};
-
-type RankingItem = {
-  name: string;
-  count: number;
-  href?: string;
-};
-
-function getTopItems(items: string[], limit = 5): RankingItem[] {
-  const counts: Record<string, number> = {};
-
-  items.forEach((item) => {
-    if (!item) return;
-    counts[item] = (counts[item] || 0) + 1;
-  });
-
-  return Object.entries(counts)
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit);
-}
+import { formatDuration } from "@/lib/flight-format";
+import { byMonth, byYear, flightYears, yearOf } from "@/lib/periods";
+import { airlineHref, airportHref, canonicalAirline, countValues, routeKey, summarize } from "@/lib/places";
+import { useMyFlights } from "@/lib/use-my-flights";
 
 export default function StatsPage() {
-  const [flights, setFlights] = useState<Flight[]>([]);
-  const [airportNames, setAirportNames] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { flights: allFlights, airports, loading, error } = useMyFlights();
+  const [year, setYear] = useState("all");
 
-  useEffect(() => {
-    async function fetchFlights() {
-      const supabase = createClient();
+  const years = flightYears(allFlights);
+  const flights = year === "all" ? allFlights : allFlights.filter((flight) => yearOf(flight) === year);
+  const undated = allFlights.filter((flight) => !flight.flight_date).length;
+  const { miles, minutes } = summarize(flights);
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError || !user) {
-        setError("You must be logged in to view stats.");
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const loaded = await loadFlights(supabase, user.id);
-        const airports = await loadAirports(supabase, loaded);
-
-        setFlights(loaded);
-        setAirportNames(
-          Object.fromEntries(airports.map((airport) => [airport.iata_code, airport.airport_name]))
-        );
-      } catch (problem) {
-        setError(problem instanceof Error ? problem.message : "Your flights could not be loaded.");
-      }
-
-      setLoading(false);
-    }
-
-    fetchFlights();
-  }, []);
-  function formatAirport(code: string | null) {
-    if (!code) return "—";
-  
-    const name = airportNames[code];
-  
-    if (!name) return code;
-  
-    return `${name} (${code})`;
-  }
-
-  const totalFlights = flights.length;
-
-  const totalMiles = flights.reduce(
-    (sum, flight) => sum + Number(flight.distance_miles || 0),
-    0
+  const airportByCode = new Map(airports.map((airport) => [airport.iata_code, airport]));
+  const airportCounts = countValues(
+    // A Set, so a flight that returns to where it started counts once.
+    flights.flatMap((flight) => Array.from(new Set([flight.departure_airport, flight.arrival_airport])))
   );
-
-  const totalMinutes = flights.reduce(
-    (sum, flight) => sum + Number(flight.duration_minutes || 0),
-    0
+  const airlineCounts = countValues(
+    flights.map((flight) => flight.airline_name && canonicalAirline(flight.airline_name))
   );
+  const aircraftCounts = countValues(flights.map((flight) => flight.aircraft_type));
+  const countries = new Set(airportCounts.flatMap(({ name }) => airportByCode.get(name)?.country ?? []));
+  const topAircraft = aircraftCounts.find(({ name }) => aircraftSpecs[name]);
 
-  const uniqueAirports = new Set(
-    flights
-      .flatMap((flight) => [flight.departure_airport, flight.arrival_airport])
-      .filter(Boolean)
-  );
-
-  const uniqueAirlines = new Set(
-    flights.map((flight) => flight.airline_name).filter(Boolean)
-  );
-
-  const uniqueAircraftTypes = new Set(
-    flights.map((flight) => flight.aircraft_type).filter(Boolean)
-  );
-
-  const topAirlines = getTopItems(
-    flights
-      .map((flight) => flight.airline_name || "")
-      .filter(Boolean)
-  ).map((item) => ({ ...item, href: airlineHref(item.name) }));
-
-  const topAircraft = getTopItems(
-    flights
-      .map((flight) => flight.aircraft_type || "")
-      .filter(Boolean)
-  );
-
-  const featuredAircraft = topAircraft
-  .map((item) => ({
-    ...item,
-    spec: aircraftSpecs[item.name],
-  }))
-  .filter((item) => item.spec)
-  .slice(0, 3);
-
-  const topAirports = getTopItems(
-    flights
-      .flatMap((flight) => [
-        flight.departure_airport || "",
-        flight.arrival_airport || "",
-      ])
-      .filter(Boolean)
-  ).map((item) => ({
-    ...item,
-    href: airportHref(item.name),
-    name: formatAirport(item.name),
-  }));
-
-  const topRoutes = getTopItems(
-    flights
-      .map((flight) => {
-        if (!flight.departure_airport || !flight.arrival_airport) return "";
-        return `${flight.departure_airport} → ${flight.arrival_airport}`;
-      })
-      .filter(Boolean)
-  ).map((item) => {
-    const [from, to] = item.name.split(" → ");
-  
-    return {
-      ...item,
-      name: `${formatAirport(from)} → ${formatAirport(to)}`,
-    };
-  });
-
-  const overviewStats = [
-    {
-      label: "Total Hours",
-      value: loading ? "..." : (totalMinutes / 60).toFixed(1),
-      sub: "Logged flight time",
-      icon: Clock,
-      accent: "from-sky-500/20 to-cyan-500/10",
-    },
-    {
-      label: "Total Miles",
-      value: loading ? "..." : Math.round(totalMiles).toLocaleString(),
-      sub: "All routes combined",
-      icon: Route,
-      accent: "from-blue-500/20 to-indigo-500/10",
-    },
-    {
-      label: "Airports Visited",
-      value: loading ? "..." : uniqueAirports.size.toLocaleString(),
-      sub: "Unique airport codes",
-      icon: MapPin,
-      accent: "from-indigo-500/20 to-violet-500/10",
-    },
-    {
-      label: "Airlines Flown",
-      value: loading ? "..." : uniqueAirlines.size.toLocaleString(),
-      sub: "Different carriers",
-      icon: Building2,
-      accent: "from-cyan-500/20 to-sky-500/10",
-    },
-    {
-      label: "Aircraft Types",
-      value: loading ? "..." : uniqueAircraftTypes.size.toLocaleString(),
-      sub: "Unique aircraft entries",
-      icon: Plane,
-      accent: "from-teal-500/20 to-emerald-500/10",
-    },
-    {
-      label: "Total Flights",
-      value: loading ? "..." : totalFlights.toLocaleString(),
-      sub: "Logged entries",
-      icon: Plane,
-      accent: "from-sky-500/20 to-blue-500/10",
-    },
+  const totals = [
+    { label: "Flights", value: flights.length.toLocaleString("en-US") },
+    { label: "Miles", value: miles.toLocaleString("en-US") },
+    { label: "Time in the air", value: formatDuration(minutes) },
+    { label: "Countries", value: countries.size.toLocaleString("en-US") },
+    { label: "Airports", value: airportCounts.length.toLocaleString("en-US") },
+    { label: "Airlines", value: airlineCounts.length.toLocaleString("en-US") },
   ];
 
-  function RankingCard({
-    title,
-    subtitle,
-    items,
-  }: {
-    title: string;
-    subtitle: string;
-    items: RankingItem[];
-  }) {
-    return (
-      <div className="glass-card">
-        <div className="border-b border-white/10 px-6 py-4">
-          <h2 className="font-semibold text-white">{title}</h2>
-          <p className="text-sm text-slate-400">{subtitle}</p>
-        </div>
-
-        {items.length === 0 ? (
-          <div className="px-6 py-10 text-center text-sm text-slate-400">
-            No data yet.
-          </div>
-        ) : (
-          <div className="divide-y divide-white/10">
-            {items.map((item, index) => (
-              <div
-                key={item.name}
-                className="flex items-center justify-between px-6 py-4"
-              >
-                <div className="flex items-center gap-4">
-  {title === "Top Airlines" && getAirlineLogoPathFromName(item.name) && (
-    <img
-      src={getAirlineLogoPathFromName(item.name) || ""}
-      alt={`${item.name} logo`}
-      className="h-10 w-10 rounded bg-white object-contain p-1"
-      onError={(e) => {
-        e.currentTarget.style.display = "none";
-      }}
-    />
-  )}
-
-  <div>
-    <p className="font-medium text-white">
-      {index + 1}.{" "}
-      {item.href ? (
-        <Link href={item.href} className="underline decoration-sky-400/40 underline-offset-4 hover:text-sky-300">
-          {item.name}
-        </Link>
-      ) : (
-        item.name
-      )}
-    </p>
-
-    <p className="text-sm text-slate-400">
-      {item.count} {item.count === 1 ? "flight" : "flights"}
-    </p>
-  </div>
-</div>
-
-                <div className="rounded-full bg-sky-500/10 px-3 py-1 text-sm font-semibold text-sky-300 ring-1 ring-sky-400/20">
-                  {item.count}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
   return (
-    <main className="page-container">
-      <div className="mb-8">
-        <h1 className="mb-2 text-3xl font-bold text-white">Stats</h1>
-        <p className="text-slate-400">
-          Totals and trends from your personal flight log.
-        </p>
-      </div>
-
-      {error && (
-        <div className="mb-6 rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-300">
-          Error: {error}
+    <main className="page-container text-white">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Stats</h1>
+          <Link href="/timeline" className="mt-2 inline-block text-sm font-semibold text-sky-300 hover:text-sky-200">
+            See your timeline
+          </Link>
         </div>
-      )}
-
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {overviewStats.map((stat) => (
-          <div
-            key={stat.label}
-            className={`glass-card overflow-hidden bg-gradient-to-br ${stat.accent}`}
+        {years.length > 0 && (
+          <select
+            aria-label="Period"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            className="select-field sm:w-44"
           >
-            <div className="p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <span className="stat-label">{stat.label}</span>
-                <stat.icon className="h-5 w-5 text-sky-300" />
-              </div>
-              <p className="stat-value">{stat.value}</p>
-              <p className="mt-1 text-xs text-slate-500">{stat.sub}</p>
-            </div>
-          </div>
-        ))}
+            <option value="all">All time</option>
+            {years.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {loading ? (
-        <div className="glass-card p-8 text-slate-400">Loading stats...</div>
+        <p>Loading your flights...</p>
+      ) : error ? (
+        <p className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-300">{error}</p>
+      ) : allFlights.length === 0 ? (
+        <div className="glass-card p-8">
+          <p className="text-slate-300">Your totals show here once you have a flight.</p>
+          <Link href="/add-flight" className="mt-3 inline-block font-semibold text-sky-300 hover:text-sky-200">
+            Add your first flight
+          </Link>
+        </div>
       ) : (
         <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <RankingCard
-              title="Top Airlines"
-              subtitle="Your most used airlines"
-              items={topAirlines}
+          <dl className="glass-card grid grid-cols-2 gap-x-6 gap-y-6 p-6 sm:grid-cols-3 lg:grid-cols-6">
+            {totals.map((item) => (
+              <div key={item.label}>
+                <dt className="text-sm text-slate-400">{item.label}</dt>
+                <dd className="mt-1 text-2xl font-bold">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {year !== "all" ? (
+            <PeriodChart periods={byMonth(flights, year)} />
+          ) : (
+            years.length > 0 && (
+              <PeriodChart
+                periods={byYear(allFlights)}
+                onPick={setYear}
+                note={undated > 0 ? `Flights without a date are not in this chart: ${undated.toLocaleString("en-US")}` : undefined}
+              />
+            )
+          )}
+
+          {/* The key closes "Show all" when the period changes. */}
+          <div key={year} className="grid items-start gap-6 lg:grid-cols-2">
+            <PlaceList
+              title="Airlines"
+              empty="No airlines yet."
+              rows={airlineCounts.map(({ name, count }) => ({ key: name, label: name, count, href: airlineHref(name) }))}
             />
-      
-            <RankingCard
-              title="Top Aircraft Types"
-              subtitle="Aircraft types you have flown most"
-              items={topAircraft}
+            <PlaceList
+              title="Airports"
+              empty="No airports yet."
+              rows={airportCounts.map(({ name, count }) => ({
+                key: name,
+                label: name,
+                detail: airportByCode.get(name)?.airport_name,
+                count,
+                href: airportHref(name),
+              }))}
             />
-      
-            <RankingCard
-              title="Top Airports"
-              subtitle="Most common departure and arrival airports"
-              items={topAirports}
+            <PlaceList
+              title="Routes"
+              empty="No routes yet."
+              rows={countValues(flights.map(routeKey)).map(({ name, count }) => ({ key: name, label: name, count }))}
             />
-      
-            <RankingCard
-              title="Top Routes"
-              subtitle="Routes you have flown most often"
-              items={topRoutes}
+            <PlaceList
+              title="Aircraft"
+              empty="No aircraft types saved."
+              rows={aircraftCounts.map(({ name, count }) => ({ key: name, label: name, count }))}
             />
           </div>
-      
-          {featuredAircraft.length > 0 && (
-            <div className="glass-card p-6">
-              <div className="mb-5">
-                <h2 className="text-xl font-semibold text-white">
-                  Aircraft Information
-                </h2>
-                <p className="text-sm text-slate-400">
-                  Learn more about the aircraft types you have flown most.
-                </p>
-              </div>
-      
-              <div className="grid gap-4 lg:grid-cols-3">
-                {featuredAircraft.map((item) => (
-                  <div
-                    key={item.name}
-                    className="rounded-2xl border border-white/10 bg-white/5 p-5"
-                  >
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm text-sky-300">
-                          {item.count} {item.count === 1 ? "flight" : "flights"}
-                        </p>
-                        <h3 className="text-lg font-bold text-white">
-                          {item.spec.name}
-                        </h3>
-                      </div>
-      
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-500/10 ring-1 ring-sky-400/20">
-                        <Plane className="h-5 w-5 text-sky-300" />
-                      </div>
-                    </div>
-      
-                    <div className="space-y-3 text-sm">
-                      <div className="flex justify-between gap-4">
-                        <span className="text-slate-400">Capacity</span>
-                        <span className="text-right text-slate-200">
-                          {item.spec.capacity}
-                        </span>
-                      </div>
-      
-                      <div className="flex justify-between gap-4">
-                        <span className="text-slate-400">Range</span>
-                        <span className="text-right text-slate-200">
-                          {item.spec.range}
-                        </span>
-                      </div>
-      
-                      <div className="flex justify-between gap-4">
-                        <span className="text-slate-400">Cruise</span>
-                        <span className="text-right text-slate-200">
-                          {item.spec.cruiseSpeed}
-                        </span>
-                      </div>
-      
-                      <div className="flex justify-between gap-4">
-                        <span className="text-slate-400">Ceiling</span>
-                        <span className="text-right text-slate-200">
-                          {item.spec.ceiling}
-                        </span>
-                      </div>
-      
-                      <div className="flex justify-between gap-4">
-                        <span className="text-slate-400">First Flight</span>
-                        <span className="text-right text-slate-200">
-                          {item.spec.firstFlight}
-                        </span>
-                      </div>
-                    </div>
-      
-                    <div className="mt-5 rounded-xl border border-sky-400/10 bg-sky-500/5 p-4">
-                      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-sky-300">
-                        Fun Fact
-                      </p>
-                      <p className="text-sm leading-relaxed text-slate-300">
-                        {item.spec.funFact}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+
+          {topAircraft && <AircraftInfo spec={aircraftSpecs[topAircraft.name]} note="The aircraft you fly most" />}
         </div>
-      )} 
+      )}
     </main>
   );
 }

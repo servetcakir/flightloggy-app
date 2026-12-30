@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
         "/add-flight",
         "/flights",
         "/profile",
-        "/stats",
+        "/stats", "/timeline",
         "/map",
       ],
     },

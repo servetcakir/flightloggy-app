@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { FlightCard } from "@/components/flight-card";
+import { formatMiles } from "@/lib/flight-format";
 import type { Flight } from "@/lib/types/flight";
 
 const FIRST_ROWS = 8;
@@ -55,6 +56,39 @@ export function PlaceFacts({ facts }: { facts: { label: string; value: string }[
         </div>
       ))}
     </dl>
+  );
+}
+
+export type PlaceNote = { label: string; value: ReactNode };
+
+/** Something to know about a place, and what this person's own flights say about it. */
+export function PlaceAbout({ name, fact, notes }: { name: string; fact?: string; notes: PlaceNote[] }) {
+  if (!fact && notes.length === 0) return null;
+
+  return (
+    <section className="glass-card mt-6 p-6 sm:px-8">
+      <h2 className="font-semibold text-white">{fact ? `About ${name}` : `You and ${name}`}</h2>
+      {fact && <p className="mt-2 max-w-prose leading-relaxed text-slate-300">{fact}</p>}
+      {notes.length > 0 && (
+        <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+          {notes.map((note) => (
+            <div key={note.label}>
+              <dt className="text-sm text-slate-400">{note.label}</dt>
+              <dd className="mt-0.5 font-medium text-white">{note.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+/** A flight as a short link, such as "DFW to IST, 5,978 mi". */
+export function FlightLink({ flight }: { flight: Flight }) {
+  return (
+    <Link href={`/flights/${flight.id}`} className="text-sky-300 hover:text-sky-200">
+      {flight.departure_airport || "—"} to {flight.arrival_airport || "—"}, {formatMiles(flight.distance_miles)}
+    </Link>
   );
 }
 

@@ -36,3 +36,22 @@ export function calculateDurationMinutes(
 
   return Math.round(arrival.diff(departure, "minutes").minutes);
 }
+
+/** How many calendar days later than the departure date the flight lands, in local time. */
+export function arrivalDayOffset(
+  flightDate: string | null,
+  departureTime: string | null,
+  durationMinutes: number | null,
+  departureTimezone: string | null,
+  arrivalTimezone: string | null,
+) {
+  if (!flightDate || !departureTime || !durationMinutes || !departureTimezone || !arrivalTimezone) return 0;
+
+  const departure = DateTime.fromISO(`${flightDate}T${departureTime}`, { zone: departureTimezone });
+  const arrival = departure.plus({ minutes: durationMinutes }).setZone(arrivalTimezone);
+
+  if (!departure.isValid || !arrival.isValid) return 0;
+
+  const day = (time: DateTime) => Date.UTC(time.year, time.month - 1, time.day) / 86_400_000;
+  return day(arrival) - day(departure);
+}

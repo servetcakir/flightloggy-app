@@ -2,7 +2,9 @@ import type { Flight } from "./types/flight.ts";
 
 export type Rarity = "common" | "rare" | "epic" | "legendary";
 export type AchievementGroup = "Flights" | "Distance" | "Time" | "Places" | "Aircraft and airlines";
-export type AchievementFlight = Omit<Flight, "id" | "flight_number" | "arrival_time" | "notes" | "seat">;
+export type AchievementFlight = Omit<Flight, "id" | "flight_number" | "arrival_time" | "notes" | "seat"> & {
+  id?: string;
+};
 
 /** Country by airport code. */
 export type Countries = Record<string, string | null | undefined>;
@@ -62,6 +64,8 @@ export type Achievement = Omit<(typeof definitions)[number], "count"> & {
   unlocked: boolean;
   /** The date of the flight that earned it. Null when locked, or when that flight has no date. */
   earnedOn: string | null;
+  /** The id of that flight. */
+  earnedBy: string | null;
 };
 
 /** Adds up flights one at a time. Every total only ever grows, so an earned badge stays earned. */
@@ -150,18 +154,23 @@ function newTally(countries: Countries) {
   return { totals, add };
 }
 
+/** The oldest first. Flights without a date come last. */
+export function inFlownOrder<T extends Pick<Flight, "flight_date" | "departure_time">>(flights: T[]): T[] {
+  const when = (flight: T) => `${flight.flight_date ?? "9999-12-31"} ${flight.departure_time ?? ""}`;
+
+  return [...flights].sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0));
+}
+
 /** Works out every badge from the flights, in the order they were flown. */
 export function getAchievements(flights: AchievementFlight[], countries: Countries): Achievement[] {
-  const when = (flight: AchievementFlight) =>
-    `${flight.flight_date ?? "9999-12-31"} ${flight.departure_time ?? ""}`;
   const { totals, add } = newTally(countries);
-  const earned = new Map<string, string | null>();
+  const earned = new Map<string, AchievementFlight>();
 
-  for (const flight of [...flights].sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0))) {
+  for (const flight of inFlownOrder(flights)) {
     add(flight);
 
     for (const { id, count, target } of definitions) {
-      if (!earned.has(id) && totals[count] >= target) earned.set(id, flight.flight_date);
+      if (!earned.has(id) && totals[count] >= target) earned.set(id, flight);
     }
   }
 
@@ -169,7 +178,8 @@ export function getAchievements(flights: AchievementFlight[], countries: Countri
     ...definition,
     progress: Math.min(totals[count], definition.target),
     unlocked: earned.has(definition.id),
-    earnedOn: earned.get(definition.id) ?? null,
+    earnedOn: earned.get(definition.id)?.flight_date ?? null,
+    earnedBy: earned.get(definition.id)?.id ?? null,
   }));
 }
 

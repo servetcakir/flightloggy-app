@@ -10,7 +10,7 @@ A personal flight logbook. Users record their flights and see their routes, mile
 - Distances from airport coordinates, using the haversine formula
 - Flight times across time zones
 - A map of flown routes
-- Stats for airlines, aircraft, airports and routes
+- Stats for all time or one year: flights and miles, airlines, aircraft, airports and routes - A timeline of every flight, with first flights, new countries and earned badges
 - Achievements and a profile photo
 
 ## Built with

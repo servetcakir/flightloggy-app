@@ -2,10 +2,28 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { PlaceFacts, PlaceFlights, PlaceList, PlacePage } from "@/components/place-page";
+import {
+  FlightLink,
+  PlaceAbout,
+  PlaceFacts,
+  PlaceFlights,
+  PlaceList,
+  PlacePage,
+  type PlaceNote,
+} from "@/components/place-page";
 import { getAirlineByName, getAirlineLogoPathFromName } from "@/lib/data/airlines";
+import { airlineFacts } from "@/lib/data/place-facts";
 import { formatDate, formatDuration, formatMiles } from "@/lib/flight-format";
-import { airportHref, countValues, decodeParam, flightsWithAirline, routeKey, summarize } from "@/lib/places";
+import {
+  airportHref,
+  countValues,
+  decodeParam,
+  flightsWithAirline,
+  longestFlight,
+  routeKey,
+  share,
+  summarize,
+} from "@/lib/places";
 import { useMyFlights } from "@/lib/use-my-flights";
 
 export default function AirlinePage() {
@@ -18,6 +36,16 @@ export default function AirlinePage() {
   const logoPath = getAirlineLogoPathFromName(requested);
   const airportNames = new Map(airports.map((item) => [item.iata_code, item.airport_name]));
   const { miles, minutes, first, latest } = summarize(flown);
+
+  const longest = longestFlight(flown);
+  const withDistance = flown.filter((flight) => flight.distance_miles);
+  const notes: PlaceNote[] = [];
+
+  if (flown.length > 0) notes.push({ label: "Part of your flights", value: share(flown.length, flights.length) });
+  if (longest) notes.push({ label: "Your longest flight", value: <FlightLink flight={longest} /> });
+  if (withDistance.length > 1) {
+    notes.push({ label: "Your average flight", value: formatMiles(Math.round(miles / withDistance.length)) });
+  }
 
   return (
     <PlacePage loading={loading} error={error}>
@@ -58,6 +86,8 @@ export default function AirlinePage() {
           </p>
         )}
       </header>
+
+      <PlaceAbout name={name} fact={airlineFacts[name]} notes={notes} />
 
       {flown.length > 0 && (
         <>

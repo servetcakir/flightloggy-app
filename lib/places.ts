@@ -21,20 +21,26 @@ export function flightsAtAirport<T extends Pick<Flight, "departure_airport" | "a
   return flights.filter((flight) => flight.departure_airport === code || flight.arrival_airport === code);
 }
 
-/** Flights with an airline, also when it was saved under another of its names, such as "THY". */
+const airlineNames = new Map<string, string>();
+
+/** One name for an airline that can be saved under several, such as "THY". */
+export function canonicalAirline(name: string) {
+  let known = airlineNames.get(name);
+
+  if (known === undefined) {
+    known = getAirlineByName(name)?.name ?? name.trim();
+    airlineNames.set(name, known);
+  }
+  return known;
+}
+
+/** Flights with an airline, whatever name it was saved under. */
 export function flightsWithAirline<T extends Pick<Flight, "airline_name">>(flights: T[], name: string) {
-  const keys = new Map<string, string>();
-  const keyOf = (value: string) => {
-    let key = keys.get(value);
+  const wanted = canonicalAirline(name).toLowerCase();
 
-    if (key === undefined) {
-      key = getAirlineByName(value)?.code ?? value.trim().toLowerCase();
-      keys.set(value, key);
-    }
-    return key;
-  };
-
-  return flights.filter((flight) => flight.airline_name && keyOf(flight.airline_name) === keyOf(name));
+  return flights.filter(
+    (flight) => flight.airline_name && canonicalAirline(flight.airline_name).toLowerCase() === wanted
+  );
 }
 
 export function summarize(flights: Pick<Flight, "flight_date" | "distance_miles" | "duration_minutes">[]) {
@@ -46,6 +52,22 @@ export function summarize(flights: Pick<Flight, "flight_date" | "distance_miles"
     first: dates[0] ?? null,
     latest: dates[dates.length - 1] ?? null,
   };
+}
+
+/** The longest of these flights by distance, or null when no distance is saved. */
+export function longestFlight<T extends Pick<Flight, "distance_miles">>(flights: T[]) {
+  return flights.reduce<T | null>(
+    (longest, flight) => (Number(flight.distance_miles || 0) > Number(longest?.distance_miles || 0) ? flight : longest),
+    null
+  );
+}
+
+/** "12%", or "under 1%" for a small part that would round to zero. */
+export function share(part: number, total: number) {
+  if (part <= 0 || total <= 0) return "0%";
+
+  const percent = Math.round((part / total) * 100);
+  return percent < 1 ? "under 1%" : percent === 100 && part < total ? "99%" : `${percent}%`;
 }
 
 /** How often each value appears, the most common first. */
@@ -66,4 +88,13 @@ export function routeKey(flight: Pick<Flight, "departure_airport" | "arrival_air
   const { departure_airport: from, arrival_airport: to } = flight;
 
   return from && to ? [from, to].sort().join(" – ") : null;
+}
+
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+
+/** "US" becomes "United States". Anything that is not a two-letter code stays as it is. */
+export function countryName(country: string | null | undefined) {
+  if (!country) return null;
+
+  return /^[A-Z]{2}$/.test(country) ? (regionNames.of(country) ?? country) : country;
 }
