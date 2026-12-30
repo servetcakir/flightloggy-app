@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  badgesById,
   closestLocked,
   getAchievements,
   latestEarned,
@@ -122,4 +124,18 @@ test("sorts earned badges by date and locked badges by progress", () => {
   assert.equal(latestEarned(badges)[0].id, "explorer");
   assert.equal(closestLocked(badges)[0].id, "day-in-the-air");
   assert.equal(latestEarned(badges).length + closestLocked(badges).length, 30);
+});
+
+test("the database gives public profiles the same badges, with the same targets", () => {
+  const sql = readFileSync(new URL("../supabase/public-profiles.sql", import.meta.url), "utf8");
+  const rows = Array.from(sql.matchAll(/^ +\('([a-z-]+)', t\.[a-z_]+, (\d+)\),?$/gm), ([, id, target]) => [id, Number(target)]);
+
+  assert.deepEqual(rows, getAchievements([], {}).map((item) => [item.id, item.target]));
+});
+
+test("lists badges by id, the rarest first", () => {
+  assert.deepEqual(
+    badgesById(["first-flight", "legend", "unknown", "aviator"]).map((item) => item.id),
+    ["legend", "aviator", "first-flight"]
+  );
 });

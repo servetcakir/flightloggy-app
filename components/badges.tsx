@@ -139,7 +139,7 @@ export function BadgeCard({ badge }: { badge: Achievement }) {
   );
 }
 
-export function BadgeIcon({ badge }: { badge: Achievement }) {
+export function BadgeIcon({ badge }: { badge: Pick<Achievement, "id" | "rarity"> }) {
   const Icon = icons[badge.id];
 
   return <Icon className={`h-5 w-5 shrink-0 ${ink[badge.rarity]}`} aria-hidden />;

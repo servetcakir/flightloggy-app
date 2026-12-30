@@ -13,9 +13,10 @@ create table if not exists public.public_profiles (
   show_years boolean not null default true,
   show_airlines boolean not null default true,
   show_aircraft boolean not null default true,
-  -- These two say more about a person, so they start turned off.
+  -- These say more about a person, so they start turned off.
   show_photo boolean not null default false,
   show_places boolean not null default false,
+  show_badges boolean not null default false,
 
   constraint username_format check (
     char_length(username) between 3 and 30 and username ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
@@ -25,6 +26,10 @@ create table if not exists public.public_profiles (
     username not in ('admin', 'administrator', 'flightloggy', 'help', 'moderator', 'official', 'security', 'staff', 'support')
   )
 );
+
+-- For a table made before badges could be shown. Off, so nothing new becomes public.
+alter table public.public_profiles
+  add column if not exists show_badges boolean not null default false;
 
 alter table public.public_profiles enable row level security;
 
@@ -158,6 +163,102 @@ begin
         where f.user_id = profile.user_id and f.flight_date <= last_day
         group by 1, 2
       ) x
+    ));
+  end if;
+
+  if profile.show_badges then
+    -- Only which badges are earned, without dates or how far the others are.
+    -- The rules are those of lib/achievements.ts. A test compares the targets.
+    result := result || jsonb_build_object('badges', (
+      with mine as (
+        select
+          f.*,
+          nullif(f.departure_airport, '') as from_airport,
+          nullif(f.arrival_airport, '') as to_airport,
+          coalesce(f.distance_miles, 0) as miles,
+          extract(hour from f.departure_time) as hour,
+          nullif(a.country, '') as from_country,
+          nullif(b.country, '') as to_country
+        from public.flights f
+        left join public.airports a on a.iata_code = f.departure_airport
+        left join public.airports b on b.iata_code = f.arrival_airport
+        where f.user_id = profile.user_id and f.flight_date <= last_day
+      ),
+      ends as (
+        select from_airport as airport, from_country as country from mine
+        union all
+        select to_airport, to_country from mine
+      ),
+      totals as (
+        select
+          count(*) as flights,
+          coalesce(sum(m.miles), 0) as miles,
+          coalesce(max(m.miles), 0) as longest_miles,
+          count(*) filter (where m.miles between 1 and 200) as short_flights,
+          floor(coalesce(sum(m.duration_minutes), 0) / 60.0) as hours,
+          count(*) filter (where m.hour in (5, 6)) as dawn_flights,
+          count(*) filter (where m.hour >= 22 or m.hour < 5) as night_flights,
+          count(distinct extract(month from m.flight_date)) as months,
+          count(*) filter (where m.from_country <> m.to_country) as international_flights,
+          count(distinct nullif(m.airline_name, '')) as airlines,
+          count(distinct nullif(m.aircraft_type, '')) as aircraft_types,
+          count(*) filter (where m.cabin_class in ('business', 'first')) as premium_flights,
+          (select count(distinct e.country) from ends e) as countries,
+          (select count(distinct e.airport) from ends e) as airports,
+          (
+            select count(*) from mine x
+            where x.from_airport <> x.to_airport and exists (
+              select 1 from mine y
+              where y.from_airport = x.to_airport and y.to_airport = x.from_airport
+            )
+          ) as return_flights,
+          (select max(x.n) from (select count(*) as n from mine group by flight_date) x) as most_in_one_day,
+          (
+            select max(x.n) from (
+              select count(*) as n from mine
+              where from_airport <> to_airport
+              group by least(from_airport, to_airport), greatest(from_airport, to_airport)
+            ) x
+          ) as same_route,
+          (select max(x.n) from (select count(*) as n from mine where airline_name <> '' group by airline_name) x) as same_airline,
+          (select max(x.n) from (select count(*) as n from mine where tail_number <> '' group by tail_number) x) as same_aircraft
+        from mine m
+      )
+      select coalesce(jsonb_agg(badge.id), '[]')
+      from totals t
+      cross join lateral (values
+        ('first-flight', t.flights, 1),
+        ('explorer', t.flights, 10),
+        ('aviator', t.flights, 25),
+        ('frequent-flyer', t.flights, 50),
+        ('jet-setter', t.flights, 100),
+        ('legend', t.flights, 250),
+        ('short-hop', t.short_flights, 1),
+        ('going-long', t.longest_miles, 3000),
+        ('ultra-long-haul', t.longest_miles, 7500),
+        ('around-the-world', t.miles, 24901),
+        ('long-hauler', t.miles, 50000),
+        ('to-the-moon', t.miles, 238855),
+        ('early-bird', t.dawn_flights, 1),
+        ('red-eye', t.night_flights, 1),
+        ('day-in-the-air', t.hours, 24),
+        ('week-in-the-air', t.hours, 168),
+        ('connecting', t.most_in_one_day, 3),
+        ('all-year-round', t.months, 12),
+        ('first-border', t.international_flights, 1),
+        ('border-hopper', t.countries, 5),
+        ('world-explorer', t.countries, 25),
+        ('global-citizen', t.countries, 50),
+        ('airport-collector', t.airports, 25),
+        ('there-and-back', t.return_flights, 1),
+        ('second-home', t.same_route, 5),
+        ('airline-collector', t.airlines, 10),
+        ('loyal-flyer', t.same_airline, 10),
+        ('type-collector', t.aircraft_types, 10),
+        ('old-friend', t.same_aircraft, 2),
+        ('turning-left', t.premium_flights, 1)
+      ) as badge (id, total, target)
+      where badge.total >= badge.target
     ));
   end if;
 

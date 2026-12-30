@@ -11,6 +11,11 @@ const parts = [
   { key: "show_aircraft", label: "Aircraft types" },
   { key: "show_photo", label: "Profile photo" },
   {
+    key: "show_badges",
+    label: "Badges",
+    warning: "Some tell a little more, such as that you flew at night or in business class.",
+  },
+  {
     key: "show_places",
     label: "Map, airports and routes",
     warning: "The airport you use most can tell people where you live.",
@@ -26,6 +31,7 @@ const empty: Settings = {
   show_airlines: true,
   show_aircraft: true,
   show_photo: false,
+  show_badges: false,
   show_places: false,
 };
 const columns = Object.keys(empty).join(", ");

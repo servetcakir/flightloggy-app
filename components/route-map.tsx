@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import type { MultiPolygon } from "geojson";
 import { canvas, latLng, latLngBounds } from "leaflet";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CircleMarker,
@@ -182,6 +183,7 @@ type RouteMapProps = {
 };
 
 export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
+  const router = useRouter();
   const [ownRoutes, setOwnRoutes] = useState<Route[]>([]);
   const isOwn = !given;
   const routes = given ?? ownRoutes;
@@ -239,12 +241,11 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
 
       const {
         data: { user },
-        error: userError,
       } = await supabase.auth.getUser();
 
-      if (userError || !user) {
-        setError("You must be logged in to view your route map.");
-        setLoading(false);
+      if (!user) {
+        // Not push, or the back button leads here and straight to the login page again.
+        router.replace("/auth");
         return;
       }
 
@@ -286,7 +287,7 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
     }
 
     if (isOwn) fetchRoutes();
-  }, [isOwn]);
+  }, [isOwn, router]);
 
   if (loading || !mapReady) {
     return (

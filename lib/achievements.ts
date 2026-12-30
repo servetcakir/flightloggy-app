@@ -183,6 +183,15 @@ export function getAchievements(flights: AchievementFlight[], countries: Countri
   }));
 }
 
+const rarities: Rarity[] = ["legendary", "epic", "rare", "common"];
+
+/** The badges with these ids, the rarest first. Ids that are not known are left out. */
+export function badgesById(ids: string[]) {
+  return definitions
+    .filter((item) => ids.includes(item.id))
+    .sort((a, b) => rarities.indexOf(a.rarity) - rarities.indexOf(b.rarity));
+}
+
 /** Badges earned with the flights as they are now, but not with the flights as they were. */
 export function newlyEarned(before: AchievementFlight[], after: AchievementFlight[], countries: Countries) {
   const had = new Set(

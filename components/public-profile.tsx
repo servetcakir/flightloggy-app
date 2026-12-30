@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { BadgeIcon } from "@/components/badges";
 import { MapWrapper } from "@/components/map-wrapper";
 import { PeriodChart } from "@/components/period-chart";
-import { PlaceList } from "@/components/place-page";
+import { MoreButton, PlaceList } from "@/components/place-page";
 import { getTravelerRank } from "@/components/traveler-rank";
+import { badgesById } from "@/lib/achievements";
 import { formatDuration } from "@/lib/flight-format";
 import { canonicalAirline } from "@/lib/places";
 import { airportCounts, mergeCounts, yearPeriods, type PublicProfile } from "@/lib/public-profile";
@@ -128,6 +130,8 @@ export function PublicProfileView({ username }: { username: string }) {
           </section>
         )}
 
+        {profile.badges && profile.badges.length > 0 && <Badges ids={profile.badges} />}
+
         {years.length > 0 && <PeriodChart periods={years} per="year" />}
 
         <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -169,6 +173,31 @@ export function PublicProfileView({ username }: { username: string }) {
         , a personal flight logbook.
       </p>
     </main>
+  );
+}
+
+const FIRST_BADGES = 6;
+
+function Badges({ ids }: { ids: string[] }) {
+  const [all, setAll] = useState(false);
+  const badges = badgesById(ids);
+
+  return (
+    <section className="glass-card p-6">
+      <h2 className="font-semibold text-white">Badges</h2>
+      <ul className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+        {(all ? badges : badges.slice(0, FIRST_BADGES)).map((badge) => (
+          <li key={badge.id} className="flex gap-3">
+            <BadgeIcon badge={badge} />
+            <div className="min-w-0">
+              <h3 className="font-medium leading-5 text-white">{badge.title}</h3>
+              <p className="mt-1 text-sm text-slate-400">{badge.description}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {badges.length > FIRST_BADGES && <MoreButton all={all} count={badges.length} onClick={() => setAll(!all)} />}
+    </section>
   );
 }
 

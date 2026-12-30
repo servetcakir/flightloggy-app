@@ -21,7 +21,7 @@ Next.js (App Router), TypeScript, Tailwind CSS, Supabase (PostgreSQL, Auth, Stor
 
 The browser talks to Supabase directly with a public key, so access control lives in the database. Row level security limits every flight to the user who owns it. The policies are in [`supabase/schema.sql`](supabase/schema.sql).
 
-Public profiles are off until a person turns theirs on. Visitors never reach the flights table: one database function, in [`supabase/public-profiles.sql`](supabase/public-profiles.sql), returns totals only.
+Public profiles are off until a person turns theirs on. Visitors never reach the flights table: one database function, in [`supabase/public-profiles.sql`](supabase/public-profiles.sql), returns totals and earned badges only.
 
 ## Airline list
 

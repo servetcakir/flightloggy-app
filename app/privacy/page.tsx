@@ -56,8 +56,10 @@ export default function PrivacyPage() {
           <li>
             A public profile is off until you turn it on. Anyone who has or guesses its address can then open it, without
             an account. It shows your username, display name, traveler rank, and your total flights, miles, time in the
-            air and countries. You choose if it also shows flights per year, airlines, aircraft types, your photo, or a
-            map with your airports and routes. The airports can tell people where you live.
+            air and countries. You choose if it also shows flights per year, airlines, aircraft types, your photo,
+            the badges you earned, or a map with your airports and routes. The airports can tell people where you live.
+            Some badges tell a little more about your flights, such as that you flew at night, in business or first
+            class, or twice on the same aircraft.
           </li>
           <li>
             A public profile never shows your email, flight numbers, exact dates, times, seats, cabin classes, tail

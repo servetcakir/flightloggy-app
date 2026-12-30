@@ -149,7 +149,7 @@ export function PlaceFlights({ flights }: { flights: Flight[] }) {
   );
 }
 
-function MoreButton({ all, count, onClick }: { all: boolean; count: number; onClick: () => void }) {
+export function MoreButton({ all, count, onClick }: { all: boolean; count: number; onClick: () => void }) {
   return (
     <button
       type="button"

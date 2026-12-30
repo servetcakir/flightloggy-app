@@ -14,6 +14,8 @@ export type PublicProfile = {
   airlines?: Count[];
   aircraft?: Count[];
   routes?: { from: string; to: string; count: number }[];
+  /** The ids of earned badges, in no fixed order. */
+  badges?: string[];
 };
 type Count = { name: string; count: number };
 
