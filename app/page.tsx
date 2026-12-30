@@ -65,7 +65,10 @@ export default function Home() {
       <main className="page-container space-y-24 pb-24 sm:space-y-32 sm:pt-16">
         <section>
           <h1 className="max-w-4xl text-balance text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
-            Your flights deserve more than a spreadsheet
+            Your flights deserve{" "}
+            <span className="bg-gradient-to-r from-sky-300 via-cyan-300 to-blue-300 bg-clip-text text-transparent">
+              more than a spreadsheet
+            </span>
           </h1>
           <div className="mt-6 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
             <p className="max-w-xl text-lg leading-relaxed text-slate-300">
@@ -82,7 +85,7 @@ export default function Home() {
             <MapWrapper compact routes={sampleRoutes} />
           </div>
           <p className="mt-3 text-sm text-slate-400">
-            {totals[0].value} flights of a made-up traveler. Pick an airport to see its name.
+            {totals[0].value} sample flights. Pick an airport to see its name.
           </p>
         </section>
 
