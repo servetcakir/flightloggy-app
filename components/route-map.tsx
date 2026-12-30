@@ -3,9 +3,9 @@
 import "leaflet/dist/leaflet.css";
 
 import type { MultiPolygon } from "geojson";
-import { canvas, latLng } from "leaflet";
+import { canvas, latLng, latLngBounds } from "leaflet";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CircleMarker,
   GeoJSON,
@@ -13,6 +13,7 @@ import {
   Pane,
   Polyline,
   Popup,
+  useMap,
 } from "react-leaflet";
 import { airportHref, countValues } from "@/lib/places";
 import { createClient } from "@/lib/supabase/client";
@@ -39,8 +40,51 @@ type Route = {
   to: Airport;
 };
 
-// The map repeats the world once on each side, so wide screens stay filled.
+// The view shows one world. The far east of Russia reaches past its right edge,
+// so the land is drawn on both sides too and that part shows on the left.
 const worldOffsets = [-360, 0, 360];
+
+const TILE = 256; // The width of the world in pixels at zoom 0.
+const worldBounds: [[number, number], [number, number]] = [
+  [-85, -180],
+  [85, 180],
+];
+
+/** Keeps one world as wide as the map, whatever its size, and starts at the airports. */
+function FitWorld({ airports }: { airports: Airport[] }) {
+  const map = useMap();
+  const started = useRef(false);
+
+  useEffect(() => {
+    function fit() {
+      map.invalidateSize({ animate: false });
+
+      const { x, y } = map.getSize();
+      if (!x || !y) return;
+
+      // The map has to cover the box in both directions, or an empty edge shows.
+      const zoom = Math.log2(Math.max(x, y) / TILE);
+      map.setMinZoom(zoom);
+
+      if (!started.current) {
+        const center = airports.length
+          ? latLngBounds(airports.map((airport) => [airport.latitude, airport.longitude])).getCenter()
+          : latLng(25, 10);
+        map.setView(center, zoom, { animate: false });
+        started.current = true;
+      } else if (map.getZoom() < zoom) {
+        map.setZoom(zoom, { animate: false });
+      }
+      map.panInsideBounds(worldBounds, { animate: false });
+    }
+
+    const observer = new ResizeObserver(fit);
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map, airports]);
+
+  return null;
+}
 
 function toRadians(degrees: number) {
   return (degrees * Math.PI) / 180;
@@ -245,7 +289,7 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
     return (
       <div
         className={`flex w-full items-center justify-center rounded-xl bg-[#0f172a] text-sm text-slate-400 ${
-          compact ? "h-[320px]" : "h-[650px]"
+          compact ? "aspect-[7/3] min-h-[320px]" : "h-[460px] sm:h-[650px]"
         }`}
       >
         Loading route map...
@@ -257,7 +301,7 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
     return (
       <div
         className={`flex w-full items-center justify-center rounded-xl bg-slate-900 text-red-300 ${
-          compact ? "h-[320px]" : "h-[650px]"
+          compact ? "aspect-[7/3] min-h-[320px]" : "h-[460px] sm:h-[650px]"
         }`}
       >
         {error}
@@ -267,20 +311,18 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
 
   return (
     <div
-      className={`w-full overflow-hidden rounded-xl bg-[#0f172a] ${
-        compact ? "h-[320px]" : "h-[650px]"
+      className={`relative w-full overflow-hidden rounded-xl bg-[#0f172a] ${
+        compact ? "aspect-[7/3] min-h-[320px]" : "h-[460px] sm:h-[650px]"
       }`}
     >
       <MapContainer
         key={`${compact ? "compact" : "full"}-${routes.length}`}
         center={[25, 10]}
-        zoom={compact ? 1 : 2}
-        minZoom={compact ? 1 : 2}
+        zoom={2}
+        // Any zoom level, so the world can match the width exactly.
+        zoomSnap={0}
         maxZoom={7}
-        maxBounds={[
-          [-85, -360],
-          [85, 360],
-        ]}
+        maxBounds={worldBounds}
         maxBoundsViscosity={1.0}
         worldCopyJump={false}
         preferCanvas
@@ -288,10 +330,12 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
         scrollWheelZoom={!compact}
         zoomControl={!compact}
         attributionControl={!compact}
-        className="h-full w-full rounded-xl"
+        className="!absolute inset-0 rounded-xl"
         // Inline, because Leaflet's own stylesheet sets a light background.
         style={{ background: "#0b1424" }}
       >
+        <FitWorld airports={airports} />
+
         {world &&
           worldOffsets.map((offset) => (
             <Pane

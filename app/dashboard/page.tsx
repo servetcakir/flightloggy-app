@@ -237,7 +237,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="p-4">
-            <div className="h-[320px] overflow-hidden rounded-xl border border-white/10">
+            <div className="overflow-hidden rounded-xl border border-white/10">
             <MapWrapper compact />
             </div>
             <Link
