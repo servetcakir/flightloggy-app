@@ -95,6 +95,7 @@ export default function StatsPage() {
             years.length > 0 && (
               <PeriodChart
                 periods={byYear(allFlights)}
+                per="year"
                 onPick={setYear}
                 note={undated > 0 ? `Flights without a date are not in this chart: ${undated.toLocaleString("en-US")}` : undefined}
               />

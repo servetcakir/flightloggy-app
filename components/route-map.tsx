@@ -20,8 +20,6 @@ import { loadAirports, loadFlights } from "@/lib/supabase/flights";
 
 type Flight = {
   id: string;
-  flight_number: string | null;
-  airline_name: string | null;
   departure_airport: string | null;
   arrival_airport: string | null;
 };
@@ -37,8 +35,6 @@ type Airport = {
 
 type Route = {
   id: string;
-  flight_number: string | null;
-  airline_name: string | null;
   from: Airport;
   to: Airport;
 };
@@ -135,9 +131,17 @@ function splitDateLine(points: [number, number][]) {
   return segments;
 }
 
-export function RouteMap({ compact = false }: { compact?: boolean }) {
-  const [routes, setRoutes] = useState<Route[]>([]);
-  const [loading, setLoading] = useState(true);
+type RouteMapProps = {
+  compact?: boolean;
+  /** Shows these instead of the flights of the person who is logged in. */
+  routes?: Route[];
+};
+
+export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
+  const [ownRoutes, setOwnRoutes] = useState<Route[]>([]);
+  const isOwn = !given;
+  const routes = given ?? ownRoutes;
+  const [loading, setLoading] = useState(isOwn);
   const [error, setError] = useState("");
   const [mapReady, setMapReady] = useState(false);
   const [world, setWorld] = useState<MultiPolygon | null>(null);
@@ -224,20 +228,18 @@ export function RouteMap({ compact = false }: { compact?: boolean }) {
 
           return {
             id: flight.id,
-            flight_number: flight.flight_number,
-            airline_name: flight.airline_name,
             from,
             to,
           };
         })
         .filter(Boolean) as Route[];
 
-      setRoutes(builtRoutes);
+      setOwnRoutes(builtRoutes);
       setLoading(false);
     }
 
-    fetchRoutes();
-  }, []);
+    if (isOwn) fetchRoutes();
+  }, [isOwn]);
 
   if (loading || !mapReady) {
     return (
@@ -356,10 +358,15 @@ export function RouteMap({ compact = false }: { compact?: boolean }) {
                 <br />
                 {airport.city}
                 {airport.country ? `, ${airport.country}` : ""}
-                <br />
-                <Link href={airportHref(airport.iata_code)}>
-                  See your {visits.get(airport.iata_code) === 1 ? "flight" : `${visits.get(airport.iata_code)} flights`}
-                </Link>
+                {isOwn && (
+                  <>
+                    <br />
+                    <Link href={airportHref(airport.iata_code)}>
+                      See your{" "}
+                      {visits.get(airport.iata_code) === 1 ? "flight" : `${visits.get(airport.iata_code)} flights`}
+                    </Link>
+                  </>
+                )}
               </div>
             </Popup>
           </CircleMarker>

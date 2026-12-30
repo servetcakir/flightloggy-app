@@ -34,14 +34,15 @@ export default function TermsPage() {
       <PolicySection title="Your content">
         <p>
           Your flights, notes and photos stay yours. You allow us to store and show them only as needed to run the
-          service for you. Upload only photos you have the right to use.
+          service for you. If you turn on a public profile, you also allow us to show what you chose there to anyone who
+          opens it. Upload only photos you have the right to use.
         </p>
       </PolicySection>
 
       <PolicySection title="Acceptable use">
         <p>
-          Do not misuse FlightLoggy, attempt to access other users&apos; data, interfere with the service, upload
-          harmful content, or use the service for unlawful purposes. We may close an account that does.
+          Do not misuse FlightLoggy, attempt to access other users&apos; data, interfere with the service, pretend to
+          be someone else, upload harmful content, or use the service for unlawful purposes. We may close an account that does.
         </p>
       </PolicySection>
 

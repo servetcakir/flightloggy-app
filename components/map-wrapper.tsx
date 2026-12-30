@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { ComponentProps } from "react";
 
 const RouteMap = dynamic(
   () => import("@/components/route-map").then((mod) => mod.RouteMap),
@@ -9,6 +10,6 @@ const RouteMap = dynamic(
   }
 );
 
-export function MapWrapper({ compact = false }: { compact?: boolean }) {
-  return <RouteMap compact={compact} />;
+export function MapWrapper(props: ComponentProps<typeof RouteMap>) {
+  return <RouteMap {...props} />;
 }

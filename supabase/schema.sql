@@ -1,6 +1,6 @@
 -- FlightLoggy database setup for a new Supabase project.
--- Run it in the Supabase SQL Editor, then run delete-account.sql and import
--- cleaned-airports.csv into the airports table.
+-- Run it in the Supabase SQL Editor, then run delete-account.sql and
+-- public-profiles.sql, and import cleaned-airports.csv into the airports table.
 --
 -- The browser talks to Supabase directly, so row level security is what
 -- protects user data. Every table needs it.

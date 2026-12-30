@@ -20,7 +20,10 @@ export default function PrivacyPage() {
       <PolicySection title="Information we collect">
         <ul>
           <li>Your account: email address and password. We never see your password, only a protected form of it is stored.</li>
-          <li>Your profile: display name and, if you add one, a photo.</li>
+          <li>
+            Your profile: display name and, if you add one, a photo. If you set up a public profile, also its username
+            and what you chose to show.
+          </li>
           <li>
             Your flights: flight number, airline, airports, aircraft, dates, times, distance, duration and, if you add
             them, seat, cabin class, tail number and notes.
@@ -46,10 +49,24 @@ export default function PrivacyPage() {
 
       <PolicySection title="Who can see it">
         <ul>
-          <li>Other users cannot see your flights, notes or email address.</li>
           <li>
-            Your profile photo has a public web address. It is not listed anywhere, but anyone who has the exact
-            address can open it. Do not upload a photo you want to keep private.
+            Other people cannot see your flights, notes or email address. They can see totals from your flights only if
+            you make a public profile.
+          </li>
+          <li>
+            A public profile is off until you turn it on. Anyone who has or guesses its address can then open it, without
+            an account. It shows your username, display name, traveler rank, and your total flights, miles, time in the
+            air and countries. You choose if it also shows flights per year, airlines, aircraft types, your photo, or a
+            map with your airports and routes. The airports can tell people where you live.
+          </li>
+          <li>
+            A public profile never shows your email, flight numbers, exact dates, times, seats, cabin classes, tail
+            numbers or notes. A flight counts a week after its date. We ask search engines not to list these pages. You
+            can turn the profile off at any time, but we cannot take back what someone already saved.
+          </li>
+          <li>
+            Your profile photo has a public web address, even without a public profile. Anyone who has the exact address
+            can open it, also after you turn a public profile off. Do not upload a photo you want to keep private.
           </li>
           <li>
             The developer can access the database to run and repair the service, and looks at your data only when that
@@ -83,8 +100,8 @@ export default function PrivacyPage() {
       <PolicySection title="How long we keep it">
         <p>
           We keep your account and flights until you delete them. You can delete a flight at any time, or your whole
-          account from your profile page. Deleting the account removes your email, sign-in, profile photo and all saved
-          flights. Copies in our providers&apos; backups and technical records can remain for a limited time.
+          account from your profile page. Deleting the account removes your email, sign-in, profile photo, public profile and
+          all saved flights. Copies in our providers&apos; backups and technical records can remain for a limited time.
         </p>
       </PolicySection>
 

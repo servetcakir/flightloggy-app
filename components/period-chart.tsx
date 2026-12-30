@@ -15,10 +15,11 @@ type PeriodChartProps = {
   /** Makes each column a button, for example to open that year. */
   onPick?: (key: string) => void;
   note?: string;
+  per?: "year" | "month";
 };
 
 /** Columns of flights or miles per year or month. */
-export function PeriodChart({ periods, onPick, note }: PeriodChartProps) {
+export function PeriodChart({ periods, onPick, note, per = "month" }: PeriodChartProps) {
   const [measure, setMeasure] = useState<"flights" | "miles">("flights");
   const top = niceMaximum(Math.max(0, ...periods.map((period) => period[measure])));
   // Labels are left out evenly when there are too many to fit.
@@ -29,7 +30,7 @@ export function PeriodChart({ periods, onPick, note }: PeriodChartProps) {
     <section className="glass-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-white">
-          {measure === "flights" ? "Flights" : "Miles"} per {onPick ? "year" : "month"}
+          {measure === "flights" ? "Flights" : "Miles"} per {per}
         </h2>
         <div role="group" aria-label="Show" className="flex rounded-lg border border-white/10 p-0.5">
           {measures.map((item) => (
