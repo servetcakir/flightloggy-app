@@ -1,10 +1,9 @@
-import { AircraftDrawing } from "@/components/aircraft-drawing";
-import { drawAircraft } from "@/lib/aircraft-drawing";
+import { aircraftDrawing } from "@/lib/aircraft-drawing";
 import type { AircraftSpec } from "@/lib/data/aircraft-specs";
 
 /** Facts about an aircraft type, with its side view when there is one. */
 export function AircraftInfo({ spec, note }: { spec: AircraftSpec; note?: string }) {
-  const drawing = drawAircraft(spec.name);
+  const drawing = aircraftDrawing(spec.name);
   const rows = [
     ["Capacity", spec.capacity],
     ["Range", spec.range],
@@ -16,7 +15,10 @@ export function AircraftInfo({ spec, note }: { spec: AircraftSpec; note?: string
   return (
     <section className="glass-card p-6 sm:px-8">
       <div className={drawing ? "grid items-center gap-x-10 gap-y-6 md:grid-cols-2" : ""}>
-        {drawing && <AircraftDrawing drawing={drawing} className="h-auto w-full md:order-last" />}
+        {drawing && (
+          // No alt text, as the heading beside it names the type.
+          <img {...drawing} alt="" className="h-auto w-full md:order-last" />
+        )}
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h2 className="text-lg font-semibold text-white">About the {spec.name}</h2>
