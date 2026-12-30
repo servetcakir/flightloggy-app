@@ -102,7 +102,7 @@ export default function PrivacyPage() {
       <PolicySection title="How long we keep it">
         <p>
           We keep your account and flights until you delete them. You can delete a flight at any time, or your whole
-          account from your profile page. Deleting the account removes your email, sign-in, profile photo, public profile and
+          account in the Account Center. Deleting the account removes your email, sign-in, profile photo, public profile and
           all saved flights. Copies in our providers&apos; backups and technical records can remain for a limited time.
         </p>
       </PolicySection>

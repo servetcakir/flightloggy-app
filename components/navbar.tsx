@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, Plane, Plus, X } from "lucide-react";
+import { initialsOf } from "@/lib/initials";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 
@@ -42,16 +43,7 @@ export function Navbar() {
 
     setAvatarUrl(user.user_metadata?.avatar_url || "");
 
-    const source = user.user_metadata?.display_name || user.email || "U";
-
-    const generatedInitials = source
-      .split(/[.\s_-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part: string) => part.charAt(0).toUpperCase())
-      .join("");
-
-    setInitials(generatedInitials || "U");
+    setInitials(initialsOf(user.user_metadata?.display_name || user.email || ""));
   }
 
   useEffect(() => {
@@ -101,7 +93,7 @@ export function Navbar() {
       )}
     </span>
   );
-  const onProfile = isActiveLink(pathname, "/profile");
+  const onProfile = isActiveLink(pathname, "/profile") || isActiveLink(pathname, "/account");
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-slate-950/70 backdrop-blur-xl">

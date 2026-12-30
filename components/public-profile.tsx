@@ -89,7 +89,7 @@ export function PublicProfileView({ username }: { username: string }) {
       {!profile.is_public && (
         <p className="mb-6 rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-100">
           This is a preview. Only you can see this page until you make your profile public.{" "}
-          <Link href="/profile#public-profile" className="font-semibold text-sky-300 hover:text-sky-200">
+          <Link href="/account#public-profile" className="font-semibold text-sky-300 hover:text-sky-200">
             Back to settings
           </Link>
         </p>

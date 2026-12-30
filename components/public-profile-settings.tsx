@@ -2,6 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import {
+  AccountSection,
+  ActionMessage,
+  quietButton as quiet,
+  strongButton as strong,
+  type Message,
+} from "@/components/account-section";
 import { profileHref, usernameProblem } from "@/lib/public-profile";
 import { createClient } from "@/lib/supabase/client";
 
@@ -35,9 +42,6 @@ const empty: Settings = {
   show_places: false,
 };
 const columns = Object.keys(empty).join(", ");
-const button = "rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50";
-const quiet = `${button} border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10`;
-const strong = `${button} bg-sky-500 text-slate-950 hover:bg-sky-400`;
 
 /** Where a person sets up their public profile and turns it on or off. */
 export function PublicProfileSettings() {
@@ -45,7 +49,7 @@ export function PublicProfileSettings() {
   const [saved, setSaved] = useState<Settings | null>(null);
   const [draft, setDraft] = useState(empty);
   const [state, setState] = useState<"loading" | "failed" | "ready" | "busy">("loading");
-  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [message, setMessage] = useState<Message>(null);
 
   useEffect(() => {
     let current = true;
@@ -96,11 +100,6 @@ export function PublicProfileSettings() {
     setMessage({ text: done });
   }
 
-  // The page is still loading when the browser looks for this section.
-  useEffect(() => {
-    if (window.location.hash === "#public-profile") document.getElementById("public-profile")?.scrollIntoView();
-  }, []);
-
   // Only its own buttons change who can see the profile, never the form.
   const isPublic = saved?.is_public ?? false;
   const edited: Settings = { ...draft, is_public: isPublic };
@@ -138,29 +137,28 @@ export function PublicProfileSettings() {
   }
 
   return (
-    <section id="public-profile" className="glass-card scroll-mt-24 p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-lg font-semibold text-white">Public profile</h2>
-        {state !== "loading" && state !== "failed" && (
-          <p className="text-sm text-slate-300">{isPublic ? "Anyone with the link can see it" : "Private"}</p>
-        )}
-      </div>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed text-slate-400">
-        A page with your totals that you can share. It never shows your email, flight numbers, dates, times, seats, tail
-        numbers or notes. New flights count a week after you flew.
-      </p>
-
+    <AccountSection
+      id="public-profile"
+      title="Public profile"
+      intro="A page with your totals that you can share. It never shows your email, flight numbers, dates, times, seats, tail numbers or notes. New flights count a week after you flew."
+    >
       {state === "loading" ? (
-        <p className="mt-5 text-sm text-slate-400">Loading...</p>
+        <p className="text-sm text-slate-400">Loading...</p>
       ) : state === "failed" ? (
-        <p className="mt-5 text-sm text-red-300">These settings could not be loaded. Reload the page to try again.</p>
+        <p className="text-sm text-red-300">These settings could not be loaded. Reload the page to try again.</p>
       ) : (
-        <form onSubmit={submit} className="mt-5 space-y-5">
+        <form onSubmit={submit} className="space-y-8">
+          <p className="flex items-center gap-2.5 text-sm">
+            <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${isPublic ? "bg-emerald-400" : "bg-slate-500"}`} />
+            <span className="font-semibold text-white">{isPublic ? "Public" : "Private"}</span>
+            <span className="text-slate-400">{isPublic ? "Anyone with the link can see it." : "Only you can see it."}</span>
+          </p>
+
           <div>
-            <label htmlFor="username" className="mb-2 block text-sm text-sky-200">
+            <label htmlFor="username" className="mb-2 block text-sm font-medium text-sky-200">
               Username
             </label>
-            <div className="flex max-w-md items-center rounded-xl border border-white/10 bg-white/5 pl-4 text-sm focus-within:border-sky-400/50">
+            <div className="flex items-center rounded-xl border border-white/15 bg-white/5 pl-4 text-base transition focus-within:border-sky-400 focus-within:ring-1 focus-within:ring-sky-400 sm:text-sm">
               <span className="shrink-0 text-slate-400">flightloggy.com/u/</span>
               <input
                 id="username"
@@ -177,8 +175,8 @@ export function PublicProfileSettings() {
           </div>
 
           <fieldset>
-            <legend className="mb-2 text-sm text-sky-200">Also show</legend>
-            <div className="space-y-2.5">
+            <legend className="mb-3 text-sm font-medium text-sky-200">Also show</legend>
+            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
               {parts.map((part) => (
                 <label key={part.key} className="flex items-start gap-3 text-sm text-slate-200">
                   <input
@@ -189,7 +187,7 @@ export function PublicProfileSettings() {
                   />
                   <span>
                     {part.label}
-                    {"warning" in part && <span className="block text-slate-400">{part.warning}</span>}
+                    {"warning" in part && <span className="mt-0.5 block text-slate-400">{part.warning}</span>}
                   </span>
                 </label>
               ))}
@@ -228,9 +226,7 @@ export function PublicProfileSettings() {
         </form>
       )}
 
-      <p role="status" className={`mt-4 text-sm empty:hidden ${message?.bad ? "text-red-300" : "text-slate-300"}`}>
-        {message?.text}
-      </p>
-    </section>
+      <ActionMessage message={message} />
+    </AccountSection>
   );
 }
