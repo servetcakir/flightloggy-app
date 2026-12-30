@@ -11,6 +11,7 @@ A personal flight logbook. Users record their flights and see their routes, mile
 - Flight times across time zones
 - A map of flown routes
 - Stats for all time or one year: flights and miles, airlines, aircraft, airports and routes
+- Installs on a phone or computer, with its own icon and window
 - A picture of each year to download or share, with the routes drawn on a globe
 - A timeline of every flight, with first flights, new countries and earned badges
 - Achievements and a profile photo

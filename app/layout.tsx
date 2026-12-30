@@ -1,7 +1,7 @@
 import { Geist } from "next/font/google";
 import { Navbar } from "@/components/navbar";
 import "./globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { BadgeNotice } from "@/components/badge-notice";
 import { AutoLogout } from "@/components/auto-logout";
 import { Analytics } from "@vercel/analytics/next"
@@ -41,13 +41,19 @@ export const metadata: Metadata = {
     images: ["/opengraph-image.png"],
   },
 
-  icons: {
-    icon: "/icon.png",
+  // The name under the icon on an iPhone's home screen, and white text in the bar above the page.
+  appleWebApp: {
+    title: "FlightLoggy",
+    statusBarStyle: "black",
   },
 
   verification: {
     google: "vN2iCIt8c8zTtGXaakXG9klPqlaKshQNzZ8gEPi2jLY",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#020617",
 };
 
 const geistSans = Geist({

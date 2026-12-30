@@ -13,6 +13,7 @@ import {
   textInput,
   type Message,
 } from "@/components/account-section";
+import { InstallHelp } from "@/components/install-help";
 import { PublicProfileSettings } from "@/components/public-profile-settings";
 import { authMessage } from "@/lib/auth-messages";
 import { PHOTO_TYPES, removePhoto, savePhoto } from "@/lib/avatar";
@@ -320,6 +321,8 @@ export default function AccountPage() {
           <AccountSection id="sign-in" title="Sign-in" intro="How you get into FlightLoggy.">
             <SignIn email={account.email} />
           </AccountSection>
+
+          <InstallHelp />
 
           <AccountSection
             id="delete"
