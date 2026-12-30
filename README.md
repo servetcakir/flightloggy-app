@@ -10,7 +10,8 @@ A personal flight logbook. Users record their flights and see their routes, mile
 - Distances from airport coordinates, using the haversine formula
 - Flight times across time zones
 - A map of flown routes
-- Stats for all time or one year: flights and miles, airlines, aircraft, airports and routes - A timeline of every flight, with first flights, new countries and earned badges
+- Stats for all time or one year: flights and miles, airlines, aircraft, airports and routes
+- A timeline of every flight, with first flights, new countries and earned badges
 - Achievements and a profile photo
 
 ## Built with
@@ -41,7 +42,7 @@ cp .env.example .env.local   # then add your project URL and publishable key
 npm run dev
 ```
 
-Open `http://localhost:3000`. Run the tests with `npm test` (Node.js 22.18 or newer).
+Open `http://localhost:3000`. Run the tests with `npm test` (Node.js 22.18 or newer). GitHub runs the lint, the tests and the build on every push to `main` and every pull request.
 
 ## Map and airport data
 
