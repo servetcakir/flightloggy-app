@@ -44,6 +44,13 @@ const sizes: Record<string, [number, number]> = {
   "Boeing 787-8": [1154, 334],
   "Boeing 787-9": [1276, 334],
   "Boeing 787-10": [1386, 334],
+  "Airbus A220-100": [1027, 330],
+  "Airbus A220-300": [1134, 330],
+  "Boeing 757-200": [1242, 347],
+  "Boeing 757-300": [1427, 347],
+  "Boeing 767-200": [982, 307],
+  "Boeing 767-300": [1111, 307],
+  "Boeing 767-400": [1239, 307],
 };
 
 /** Types that look the same from the side as one above. */
