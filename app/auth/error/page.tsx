@@ -1,51 +1,23 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Suspense } from "react";
+import Link from "next/link";
+import { authButton, AuthHeading, AuthLayout, authLink } from "@/components/auth";
 
-async function ErrorContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  const params = await searchParams;
-
+/** Where a link from an email ends up when it cannot be used. */
+export default function AuthErrorPage() {
   return (
-    <>
-      {params?.error ? (
-        <p className="text-sm text-muted-foreground">
-          Code error: {params.error}
+    <AuthLayout>
+      <AuthHeading title="This link did not work">
+        It may be too old, or it was used before. If you already confirmed your email, you can just log in.
+      </AuthHeading>
+      <div className="mt-8 space-y-5">
+        <Link href="/auth" className={authButton}>
+          Log in
+        </Link>
+        <p className="text-sm">
+          <Link href="/auth/forgot-password" className={authLink}>
+            Ask for a new password link
+          </Link>
         </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          An unspecified error occurred.
-        </p>
-      )}
-    </>
-  );
-}
-
-export default function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-2xl">
-                Sorry, something went wrong.
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Suspense>
-                <ErrorContent searchParams={searchParams} />
-              </Suspense>
-            </CardContent>
-          </Card>
-        </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

@@ -1,242 +1,217 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import {
+  authButton,
+  AuthHeading,
+  AuthLayout,
+  authLink,
+  AuthNotice,
+  Field,
+  focusProblem,
+  type Notice,
+} from "@/components/auth";
+import { authMessage, emailProblem, MIN_PASSWORD, newPasswordProblems } from "@/lib/auth-messages";
+import { createClient } from "@/lib/supabase/client";
 
-function AuthContent() {
-  const supabase = createClient();
+const modes = [
+  { signup: false, label: "Log in", href: "/auth" },
+  { signup: true, label: "Create account", href: "/auth?mode=signup" },
+];
+const noProblems = { email: "", password: "", repeated: "" };
+
+function AuthForm() {
   const searchParams = useSearchParams();
+  const signup = searchParams.get("mode") === "signup";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  const [message, setMessage] = useState("");
+  const [repeated, setRepeated] = useState("");
+  const [problems, setProblems] = useState(noProblems);
+  const [notice, setNotice] = useState<Notice>(
+    searchParams.get("confirmed") === "true" ? { text: "Your email is confirmed. You can log in now.", good: true } : null
+  );
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setMessage("");
+  /** Changes only the address, so what was typed stays. */
+  function changeMode(href: string) {
+    window.history.replaceState(null, "", href);
+    setProblems(noProblems);
+    setNotice(null);
+  }
 
-    if (mode === "signup") {
-      if (password.length < 6) {
-        setMessage("Password must be at least 6 characters.");
-        setLoading(false);
-        return;
-      }
-
-      if (password !== confirmPassword) {
-        setMessage("Passwords do not match.");
-        setLoading(false);
-        return;
-      }
-
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth?confirmed=true`,
-        },
-      });
-
-      if (error) {
-        setMessage(error.message);
-      } else {
-        setMode("login");
-        setMessage(
-          "Account created. Please check your email to confirm your account, then log in."
-        );
-        setPassword("");
-        setConfirmPassword("");
-      }
-
-      setLoading(false);
-      return;
-    }
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
+  async function createAccount() {
+    const { error } = await createClient().auth.signUp({
+      email: email.trim(),
       password,
+      options: { emailRedirectTo: `${window.location.origin}/auth?confirmed=true` },
     });
 
     if (error) {
-      setMessage(error.message);
-      setLoading(false);
+      setNotice({ text: authMessage(error) });
       return;
     }
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    changeMode("/auth");
+    setPassword("");
+    setRepeated("");
+    setNotice({ text: `Almost done. Open the link we sent to ${email.trim()}, then log in here.`, good: true });
+  }
 
-    if (!user) {
-      setLoading(false);
-      return;
+  /** Returns true when the dashboard is about to open. */
+  async function logIn() {
+    const supabase = createClient();
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+
+    if (error) {
+      setNotice({ text: authMessage(error) });
+      return false;
     }
 
     const { data: deletedAccount } = await supabase
       .from("deleted_accounts")
       .select("user_id")
-      .eq("user_id", user.id)
+      .eq("user_id", data.user.id)
       .maybeSingle();
 
     if (deletedAccount) {
       await supabase.auth.signOut();
-      setMessage(
-        "This account has been deactivated. If you believe this is an error, please contact FlightLoggy Support."
-      );
-      setLoading(false);
-      return;
+      setNotice({
+        text: "This account has been deactivated. If you believe this is an error, please contact FlightLoggy Support.",
+      });
+      return false;
     }
 
     window.location.href = "/dashboard";
+    return true;
   }
 
-  useEffect(() => {
-    if (searchParams.get("confirmed") === "true") {
-      setMode("login");
-      setMessage("Email confirmed successfully. You can now log in.");
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const found = {
+      email: emailProblem(email),
+      ...(signup
+        ? newPasswordProblems(password, repeated)
+        : { password: password ? "" : "Enter your password.", repeated: "" }),
+    };
+    setProblems(found);
+    setNotice(null);
+
+    if (found.email || found.password || found.repeated) {
+      focusProblem(event.currentTarget);
+      return;
     }
-  }, [searchParams]);
+
+    setLoading(true);
+    let leaving = false;
+    try {
+      if (signup) await createAccount();
+      else leaving = await logIn();
+    } catch {
+      setNotice({ text: "Something went wrong. Try again." });
+    }
+    // Stays busy while the dashboard opens, or a second click would log in again.
+    if (!leaving) setLoading(false);
+  }
 
   return (
-    <main className="page-container relative z-10 flex min-h-screen items-center justify-center">
-      <div className="glass-card relative z-50 w-full max-w-md p-8">
-        <h1 className="mb-2 text-3xl font-bold text-white">
-          {mode === "login" ? "Log in" : "Create account"}
-        </h1>
+    <>
+      <AuthHeading title={signup ? "Start your logbook" : "Welcome back"}>
+        {signup ? "It is free, and your flights are private until you share them." : "Your flights are where you left them."}
+      </AuthHeading>
 
-        <p className="mb-6 text-sm text-slate-400">
-          {mode === "login"
-            ? "Log in to view your personal flight log."
-            : "Create an account to start tracking your flights."}
-        </p>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-2 block text-sm text-sky-200">Email</label>
-            <input
-              type="email"
-              required
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white outline-none focus:border-sky-400"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm text-sky-200">Password</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white outline-none focus:border-sky-400"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-
-          {mode === "signup" && (
-            <div className="space-y-2">
-              <label
-                htmlFor="confirmPassword"
-                className="text-sm font-medium text-sky-200/80"
-              >
-                Confirm Password
-              </label>
-
-              <input
-                id="confirmPassword"
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white outline-none focus:border-sky-400"
-              />
-            </div>
-          )}
-
-          {message && (
-            <p
-              className={`rounded-xl border p-3 text-sm ${
-                message.toLowerCase().includes("confirmed") ||
-                message.toLowerCase().includes("created") ||
-                message.toLowerCase().includes("sent")
-                  ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
-                  : "border-red-400/30 bg-red-500/10 text-red-300"
-              }`}
-            >
-              {message}
-            </p>
-          )}
-
-          {mode === "signup" && (
-            <p className="text-sm text-slate-400">
-              By signing up, you agree to the{" "}
-              <Link href="/terms" target="_blank" className="text-sky-300 underline underline-offset-2 hover:text-sky-200">
-                Terms of Service
-              </Link>{" "}
-              and confirm that you have read the{" "}
-              <Link href="/privacy" target="_blank" className="text-sky-300 underline underline-offset-2 hover:text-sky-200">
-                Privacy Policy
-              </Link>
-              .
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-60"
-          >
-            {loading ? "Working..." : mode === "login" ? "Log in" : "Sign up"}
-          </button>
-        </form>
-
-        <div className="mt-5 flex flex-col items-center gap-2">
-          {mode === "login" && (
-            <Link
-              href="/auth/forgot-password"
-              className="text-sm font-medium text-sky-300 transition hover:text-sky-200"
-            >
-              Forgot password?
-            </Link>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              setMessage("");
-              setConfirmPassword("");
-              setMode(mode === "login" ? "signup" : "login");
+      <nav aria-label="Log in or create an account" className="mt-8 flex gap-6 border-b border-white/15">
+        {modes.map((mode) => (
+          <a
+            key={mode.label}
+            href={mode.href}
+            aria-current={mode.signup === signup ? "page" : undefined}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              if (mode.signup !== signup) changeMode(mode.href);
             }}
-            className="text-sm font-medium text-sky-300 transition hover:text-sky-200"
+            className={`-mb-px border-b-2 pb-3 font-semibold transition ${
+              mode.signup === signup ? "border-sky-400 text-white" : "border-transparent text-slate-400 hover:text-white"
+            }`}
           >
-            {mode === "login"
-              ? "Need an account? Create one"
-              : "Already have an account? Log in"}
-          </button>
-        </div>
-      </div>
-    </main>
+            {mode.label}
+          </a>
+        ))}
+      </nav>
+
+      <form onSubmit={submit} noValidate className="mt-8 space-y-5">
+        <Field
+          label="Email"
+          name="email"
+          autoComplete="username"
+          value={email}
+          onChange={setEmail}
+          problem={problems.email}
+        />
+        <Field
+          // A new input per mode, so a password manager offers the right thing.
+          key={signup ? "new" : "current"}
+          label="Password"
+          name={signup ? "new-password" : "password"}
+          type="password"
+          autoComplete={signup ? "new-password" : "current-password"}
+          value={password}
+          onChange={setPassword}
+          problem={problems.password}
+          hint={signup ? `At least ${MIN_PASSWORD} characters.` : undefined}
+        />
+        {signup && (
+          <Field
+            label="Repeat password"
+            name="repeat-password"
+            type="password"
+            autoComplete="new-password"
+            value={repeated}
+            onChange={setRepeated}
+            problem={problems.repeated}
+          />
+        )}
+
+        <AuthNotice notice={notice} />
+
+        <button type="submit" disabled={loading} className={authButton}>
+          {loading ? (signup ? "Creating account..." : "Logging in...") : signup ? "Create account" : "Log in"}
+        </button>
+
+        {signup ? (
+          <p className="text-sm leading-relaxed text-slate-400">
+            By signing up, you agree to the{" "}
+            <Link href="/terms" target="_blank" className={`${authLink} underline underline-offset-2`}>
+              Terms of Service
+            </Link>{" "}
+            and confirm that you have read the{" "}
+            <Link href="/privacy" target="_blank" className={`${authLink} underline underline-offset-2`}>
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        ) : (
+          <p className="text-sm">
+            <Link href="/auth/forgot-password" className={authLink}>
+              Forgot your password?
+            </Link>
+          </p>
+        )}
+      </form>
+    </>
   );
 }
 
 export default function AuthPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="page-container relative z-10 flex min-h-screen items-center justify-center">
-          <div className="glass-card w-full max-w-md p-8">
-            <p className="text-sm text-slate-300">Loading...</p>
-          </div>
-        </main>
-      }
-    >
-      <AuthContent />
-    </Suspense>
+    <AuthLayout>
+      <Suspense fallback={<div className="min-h-[34rem]" />}>
+        <AuthForm />
+      </Suspense>
+    </AuthLayout>
   );
 }

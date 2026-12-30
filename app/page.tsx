@@ -72,7 +72,7 @@ export default function Home() {
               FlightLoggy is a logbook for people who look up at every aircraft. Add the flights you took and see them as
               a map, a passport and years of numbers.
             </p>
-            <Link href="/auth" className={cta}>
+            <Link href="/auth?mode=signup" className={cta}>
               Start your logbook
             </Link>
           </div>
@@ -133,7 +133,7 @@ export default function Home() {
 
         <section className="flex flex-col items-start justify-between gap-6 border-t border-white/10 pt-14 md:flex-row md:items-center">
           <h2 className={heading}>Where did your first flight take you?</h2>
-          <Link href="/auth" className={cta}>
+          <Link href="/auth?mode=signup" className={cta}>
             Start your logbook
           </Link>
         </section>
