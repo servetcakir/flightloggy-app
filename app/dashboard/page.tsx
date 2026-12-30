@@ -154,7 +154,8 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      {/* grid-cols-1, or the map's shape makes the column wider than a phone. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="glass-card lg:col-span-2">
           <div className="border-b border-white/10 px-6 py-4">
             <h2 className="font-semibold text-white">Recent Flights</h2>

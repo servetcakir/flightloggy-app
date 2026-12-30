@@ -193,6 +193,9 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
   // The dots are small, so a tap close to one counts too.
   const [renderer] = useState(() => canvas({ tolerance: 8 }));
 
+  // On a phone, one finger on a small map scrolls the page. Two fingers move the map.
+  const [dragging] = useState(() => !compact || !window.matchMedia("(pointer: coarse)").matches);
+
   const visits = useMemo(
     () =>
       new Map(
@@ -327,6 +330,7 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
         worldCopyJump={false}
         preferCanvas
         renderer={renderer}
+        dragging={dragging}
         scrollWheelZoom={!compact}
         zoomControl={!compact}
         attributionControl={!compact}
