@@ -46,9 +46,16 @@ export default function StatsPage() {
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">Stats</h1>
-          <Link href="/timeline" className="mt-2 inline-block text-sm font-semibold text-sky-300 hover:text-sky-200">
-            See your timeline
-          </Link>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm font-semibold text-sky-300">
+            <Link href="/timeline" className="hover:text-sky-200">
+              See your timeline
+            </Link>
+            {years.length > 0 && (
+              <Link href={`/recap?year=${year === "all" ? years[0] : year}`} className="hover:text-sky-200">
+                Get your {year === "all" ? years[0] : year} as a picture
+              </Link>
+            )}
+          </div>
         </div>
         {years.length > 0 && (
           <select
