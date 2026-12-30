@@ -2,6 +2,7 @@ import { Geist } from "next/font/google";
 import { Navbar } from "@/components/navbar";
 import "./globals.css";
 import type { Metadata } from "next";
+import { BadgeNotice } from "@/components/badge-notice";
 import { AutoLogout } from "@/components/auto-logout";
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -77,6 +78,7 @@ export default function RootLayout({
             <Navbar />
             <WelcomePopup />
             {children}
+            <BadgeNotice />
           </div>
           <Analytics />
           <SpeedInsights />

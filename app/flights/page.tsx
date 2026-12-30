@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getAirlineLogoPath } from "@/lib/data/airlines";
 import { flightsToCsv, formatDate, formatDuration, formatMiles, formatTime } from "@/lib/flight-format";
 import { createClient } from "@/lib/supabase/client";
+import { loadFlights } from "@/lib/supabase/flights";
 import type { Flight } from "@/lib/types/flight";
 
 const sorters: Record<string, (a: Flight, b: Flight) => number> = {
@@ -121,16 +122,10 @@ export default function FlightsPage() {
         return;
       }
 
-      const { data, error } = await supabase
-        .from("flights")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("flight_date", { ascending: false });
-
-      if (error) {
-        setError(error.message);
-      } else {
-        setFlights(data || []);
+      try {
+        setFlights(await loadFlights(supabase, user.id));
+      } catch (problem) {
+        setError(problem instanceof Error ? problem.message : "Your flights could not be loaded.");
       }
 
       setLoading(false);

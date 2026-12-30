@@ -187,8 +187,49 @@
   }
 }
 
-main {
-  animation: pageFade 0.28s ease-out;
+/* Movement is only for people who have not asked their device for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  main {
+    animation: pageFade 0.28s ease-out;
+  }
+
+  .stamp {
+    animation: stampIn 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) var(--delay) backwards;
+  }
+
+  .notice-in {
+    animation: welcomePop 0.28s ease-out;
+  }
+}
+
+/* The fine curved lines printed on passport paper. */
+.passport-page {
+  background-image:
+    repeating-radial-gradient(circle at 0% 110%, transparent 0 9px, rgb(125 211 252 / 0.06) 9px 10px),
+    repeating-radial-gradient(circle at 100% 110%, transparent 0 9px, rgb(125 211 252 / 0.06) 9px 10px);
+}
+
+.passport-fold {
+  border-top: 1px solid rgb(125 211 252 / 0.2);
+}
+
+@media (min-width: 1024px) {
+  .passport-fold {
+    border-top: 0;
+    border-left: 1px solid rgb(125 211 252 / 0.2);
+    box-shadow: inset 28px 0 28px -28px rgb(0 0 0 / 0.8);
+  }
+}
+
+.stamp {
+  transform: rotate(var(--tilt));
+}
+
+@keyframes stampIn {
+  from {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(1.7);
+  }
 }
 
 @keyframes pageFade {

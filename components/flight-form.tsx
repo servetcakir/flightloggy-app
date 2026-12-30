@@ -3,6 +3,7 @@
 import { AirportCombobox } from "@/components/airport-combobox";
 import { useState } from "react";
 import { ChevronDown, Save } from "lucide-react";
+import { celebrateNewBadges } from "@/lib/celebrate";
 import { dateToDateString } from "@/lib/date";
 import { calculateDistanceMiles } from "@/lib/distance";
 import { calculateDurationMinutes } from "@/lib/duration";
@@ -200,6 +201,11 @@ const arrivalAirport = selectedAirports?.find(
     }
 
     onSaved?.(savedFlight);
+    celebrateNewBadges((now) =>
+      flight
+        ? now.map((item) => (item.id === flight.id ? flight : item))
+        : now.filter((item) => item.id !== savedFlight.id)
+    );
   }
 
   return (

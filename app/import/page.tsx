@@ -3,19 +3,19 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, FileUp } from "lucide-react";
+import { celebrateNewBadges } from "@/lib/celebrate";
 import { flightsToCsv, formatDate } from "@/lib/flight-format";
 import {
   planImport,
   readFlights,
-  type ImportAirport,
   type NewFlight,
   type Problem,
 } from "@/lib/flight-import";
 import { createClient } from "@/lib/supabase/client";
+import { loadAirports, loadFlights } from "@/lib/supabase/flights";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const SAVE_AT_ONCE = 500;
-const PAGE_SIZE = 1000; // The most rows Supabase returns for one request.
 const PREVIEW_ROWS = 50;
 
 type Plan = {
@@ -73,34 +73,11 @@ async function buildPlan(file: File): Promise<Plan> {
 
   if (!user) throw new Error("You must be logged in to import flights.");
 
-  const saved = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from("flights")
-      .select("flight_number, flight_date, departure_airport, arrival_airport")
-      .eq("user_id", user.id)
-      .order("id")
-      .range(from, from + PAGE_SIZE - 1);
-
-    if (error) throw new Error(error.message);
-    saved.push(...data);
-    if (data.length < PAGE_SIZE) break;
-  }
-
-  const codes = Array.from(
-    new Set(drafts.flatMap(({ flight }) => [flight.departure_airport, flight.arrival_airport]))
-  ).filter((code) => /^[A-Z0-9]{3}$/.test(code ?? ""));
-  const airports: ImportAirport[] = [];
-  for (let i = 0; i < codes.length; i += 200) {
-    const { data, error } = await supabase
-      .from("airports")
-      .select("iata_code, latitude, longitude, timezone")
-      .in("iata_code", codes.slice(i, i + 200));
-
-    if (error) throw new Error(error.message);
-    airports.push(...data);
-  }
-
+  const saved = await loadFlights(supabase, user.id);
+  const airports = await loadAirports(
+    supabase,
+    drafts.map((draft) => draft.flight)
+  );
   const plan = planImport(drafts, airports, saved);
 
   return {
@@ -144,6 +121,7 @@ export default function ImportPage() {
     setError("");
 
     let saved = 0;
+    const newIds = new Set<string>();
 
     try {
       const supabase = createClient();
@@ -155,12 +133,14 @@ export default function ImportPage() {
 
       for (let i = 0; i < plan.ready.length; i += SAVE_AT_ONCE) {
         const part = plan.ready.slice(i, i + SAVE_AT_ONCE);
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("flights")
-          .insert(part.map((flight) => ({ ...flight, user_id: user.id })));
+          .insert(part.map((flight) => ({ ...flight, user_id: user.id })))
+          .select("id");
 
         if (error) throw new Error(error.message);
         saved += part.length;
+        data.forEach(({ id }) => newIds.add(id));
       }
 
       setSavedCount(saved);
@@ -174,6 +154,8 @@ export default function ImportPage() {
       setPlan(null);
       setBusy(null);
     }
+
+    if (saved > 0) celebrateNewBadges((now) => now.filter((flight) => !newIds.has(flight.id)));
   }
 
   function downloadExample() {

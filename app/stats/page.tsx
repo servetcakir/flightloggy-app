@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Building2, Clock, MapPin, Plane, Route } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { loadAirports, loadFlights } from "@/lib/supabase/flights";
 import { aircraftSpecs } from "@/lib/data/aircraft-specs";
 import { getAirlineLogoPathFromName } from "@/lib/data/airlines";
 
@@ -16,11 +17,6 @@ type Flight = {
   aircraft_type: string | null;
   distance_miles: number | null;
   duration_minutes: number | null;
-};
-
-type AirportNameData = {
-  iata_code: string;
-  airport_name: string;
 };
 
 type RankingItem = {
@@ -63,42 +59,18 @@ export default function StatsPage() {
         return;
       }
 
-      const { data, error } = await supabase
-        .from("flights")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("flight_date", { ascending: false });
+      try {
+        const loaded = await loadFlights(supabase, user.id);
+        const airports = await loadAirports(supabase, loaded);
 
-      if (error) {
-        setError(error.message);
-      } else {
-        setFlights(data || []);
+        setFlights(loaded);
+        setAirportNames(
+          Object.fromEntries(airports.map((airport) => [airport.iata_code, airport.airport_name]))
+        );
+      } catch (problem) {
+        setError(problem instanceof Error ? problem.message : "Your flights could not be loaded.");
       }
-      const airportCodes = Array.from(
-        new Set(
-          (data || [])
-            .flatMap((flight) => [
-              flight.departure_airport,
-              flight.arrival_airport,
-            ])
-            .filter(Boolean)
-        )
-      ) as string[];
-      
-      if (airportCodes.length > 0) {
-        const { data: airportsData } = await supabase
-          .from("airports")
-          .select("iata_code, airport_name")
-          .in("iata_code", airportCodes);
-      
-        const airportMap: Record<string, string> = {};
-      
-        (airportsData || []).forEach((airport: AirportNameData) => {
-          airportMap[airport.iata_code] = airport.airport_name;
-        });
-      
-        setAirportNames(airportMap);
-      }
+
       setLoading(false);
     }
 

@@ -14,6 +14,7 @@ import {
   Popup,
 } from "react-leaflet";
 import { createClient } from "@/lib/supabase/client";
+import { loadAirports, loadFlights } from "@/lib/supabase/flights";
 
 type Flight = {
   id: string;
@@ -181,55 +182,22 @@ export function RouteMap({ compact = false }: { compact?: boolean }) {
         return;
       }
 
-      const { data: flights, error: flightsError } = await supabase
-        .from("flights")
-        .select(
-          "id, flight_number, airline_name, departure_airport, arrival_airport"
-        )
-        .eq("user_id", user.id);
+      let flights: Flight[];
+      let airports: Airport[];
 
-      if (flightsError) {
-        setError(flightsError.message);
+      try {
+        flights = await loadFlights(supabase, user.id);
+        airports = await loadAirports(supabase, flights);
+      } catch (problem) {
+        setError(problem instanceof Error ? problem.message : "Your flights could not be loaded.");
         setLoading(false);
         return;
       }
 
-      const airportCodes = Array.from(
-        new Set(
-          (flights || [])
-            .flatMap((flight: Flight) => [
-              flight.departure_airport,
-              flight.arrival_airport,
-            ])
-            .filter(Boolean)
-        )
-      ) as string[];
+      const airportMap = new Map(airports.map((airport) => [airport.iata_code, airport]));
 
-      if (airportCodes.length === 0) {
-        setRoutes([]);
-        setLoading(false);
-        return;
-      }
-
-      const { data: airportsData, error: airportsError } = await supabase
-        .from("airports")
-        .select("iata_code, airport_name, city, country, latitude, longitude")
-        .in("iata_code", airportCodes);
-
-      if (airportsError) {
-        setError(airportsError.message);
-        setLoading(false);
-        return;
-      }
-
-      const airportMap = new Map<string, Airport>();
-
-      (airportsData || []).forEach((airport: Airport) => {
-        airportMap.set(airport.iata_code, airport);
-      });
-
-      const builtRoutes: Route[] = (flights || [])
-        .map((flight: Flight) => {
+      const builtRoutes: Route[] = flights
+        .map((flight) => {
           if (!flight.departure_airport || !flight.arrival_airport) {
             return null;
           }

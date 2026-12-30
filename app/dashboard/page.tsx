@@ -5,21 +5,9 @@ import { useEffect, useState } from "react";
 import { Building2, Clock, Globe2, MapPin, Plane, Plus, Route } from "lucide-react";
 import { getAirlineLogoPath } from "@/lib/data/airlines";
 import { createClient } from "@/lib/supabase/client";
+import { loadAirports, loadFlights } from "@/lib/supabase/flights";
+import type { Flight } from "@/lib/types/flight";
 import { MapWrapper } from "@/components/map-wrapper";
-
-type Flight = {
-  id: number;
-  flight_number: string | null;
-  flight_date: string | null;
-  airline_name: string | null;
-  departure_airport: string | null;
-  arrival_airport: string | null;
-  aircraft_type: string | null;
-  distance_miles: number | null;
-  duration_minutes: number | null;
-  departure_country?: string | null;
-  arrival_country?: string | null;
-};
 
 function formatDate(date: string | null) {
   if (!date) return "No date";
@@ -57,41 +45,16 @@ export default function DashboardPage() {
           "there"
       );
       
-      const { data, error } = await supabase
-        .from("flights")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("flight_date", { ascending: false });
+      try {
+        const loaded = await loadFlights(supabase, user.id);
+        const airports = await loadAirports(supabase, loaded);
 
-      if (error) {
-        setError(error.message);
-      } else {
-        setFlights(data || []);
-
-        const airportCodes = Array.from(
-          new Set(
-            (data || [])
-              .flatMap((flight) => [
-                flight.departure_airport,
-                flight.arrival_airport,
-              ])
-              .filter(Boolean)
-          )
-        ) as string[];
-        
-        if (airportCodes.length > 0) {
-          const { data: airportData } = await supabase
-            .from("airports")
-            .select("iata_code, country")
-            .in("iata_code", airportCodes);
-        
-          const countries = Array.from(
-            new Set((airportData || []).map((airport) => airport.country).filter(Boolean))
-          ) as string[];
-        
-          setVisitedCountries(countries);
-        }
-
+        setFlights(loaded);
+        setVisitedCountries(
+          Array.from(new Set(airports.map((airport) => airport.country).filter((country) => country !== null)))
+        );
+      } catch (problem) {
+        setError(problem instanceof Error ? problem.message : "Your flights could not be loaded.");
       }
 
       setLoading(false);
