@@ -18,6 +18,7 @@ import {
 } from "react-leaflet";
 import { airportHref, countValues } from "@/lib/places";
 import { createClient } from "@/lib/supabase/client";
+import { currentUser } from "@/lib/supabase/current-user";
 import { loadAirports, loadFlights } from "@/lib/supabase/flights";
 
 type Flight = {
@@ -239,20 +240,17 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
     async function fetchRoutes() {
       const supabase = createClient();
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        // Not push, or the back button leads here and straight to the login page again.
-        router.replace("/auth");
-        return;
-      }
-
       let flights: Flight[];
       let airports: Airport[];
 
       try {
+        const user = await currentUser(supabase);
+
+        if (!user) {
+          router.replace("/auth");
+          return;
+        }
+
         flights = await loadFlights(supabase, user.id);
         airports = await loadAirports(supabase, flights);
       } catch (problem) {

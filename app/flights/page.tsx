@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FlightCard } from "@/components/flight-card";
 import { flightsToCsv } from "@/lib/flight-format";
 import { createClient } from "@/lib/supabase/client";
+import { currentUser } from "@/lib/supabase/current-user";
 import { loadFlights } from "@/lib/supabase/flights";
 import type { Flight } from "@/lib/types/flight";
 
@@ -39,6 +41,7 @@ function downloadCsv(flights: Flight[]) {
 }
 
 export default function FlightsPage() {
+  const router = useRouter();
   const [flights, setFlights] = useState<Flight[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -51,18 +54,14 @@ export default function FlightsPage() {
     async function fetchFlights() {
       const supabase = createClient();
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError || !user) {
-        setError("You must be logged in to view flights.");
-        setLoading(false);
-        return;
-      }
-
       try {
+        const user = await currentUser(supabase);
+
+        if (!user) {
+          router.replace("/auth");
+          return;
+        }
+
         setFlights(await loadFlights(supabase, user.id));
       } catch (problem) {
         setError(problem instanceof Error ? problem.message : "Your flights could not be loaded.");
@@ -72,7 +71,7 @@ export default function FlightsPage() {
     }
 
     fetchFlights();
-  }, []);
+  }, [router]);
 
   const search = searchQuery.trim().toLowerCase();
 

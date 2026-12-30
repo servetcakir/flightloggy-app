@@ -17,6 +17,7 @@ import { PublicProfileSettings } from "@/components/public-profile-settings";
 import { getTravelerRank } from "@/components/traveler-rank";
 import { closestLocked, getAchievements, type Countries } from "@/lib/achievements";
 import { createClient } from "@/lib/supabase/client";
+import { currentUser } from "@/lib/supabase/current-user";
 import { countriesByAirport, loadAirports, loadFlights } from "@/lib/supabase/flights";
 import type { Flight } from "@/lib/types/flight";
 import imageCompression from 'browser-image-compression'
@@ -90,17 +91,24 @@ export default function ProfilePage() {
   const [flights, setFlights] = useState<Flight[]>([]);
   const [countries, setCountries] = useState<Countries>({});
   const [loadError, setLoadError] = useState("");
+  const [unreachable, setUnreachable] = useState("");
   const [memberSince, setMemberSince] = useState("");
   useEffect(() => {
     async function loadUser() {
       const supabase = createClient();
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      let user;
+
+      try {
+        user = await currentUser(supabase);
+      } catch (problem) {
+        setUnreachable(problem instanceof Error ? problem.message : "Your profile could not be loaded.");
+        setLoading(false);
+        return;
+      }
 
       if (!user) {
-        router.push("/auth");
+        router.replace("/auth");
         return;
       }
 
@@ -376,6 +384,15 @@ if (existingFiles?.length) {
     return (
       <main className="page-container text-white">
         <p>Loading profile...</p>
+      </main>
+    );
+  }
+
+  // An empty passport here would look as if the flights were gone.
+  if (unreachable) {
+    return (
+      <main className="page-container text-white">
+        <p className="text-red-400">Error: {unreachable}</p>
       </main>
     );
   }

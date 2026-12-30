@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Building2, Clock, Globe2, MapPin, Plane, Plus, Route } from "lucide-react";
 import { getAirlineLogoPath } from "@/lib/data/airlines";
 import { createClient } from "@/lib/supabase/client";
+import { currentUser } from "@/lib/supabase/current-user";
 import { loadAirports, loadFlights } from "@/lib/supabase/flights";
 import type { Flight } from "@/lib/types/flight";
 import { MapWrapper } from "@/components/map-wrapper";
@@ -18,6 +20,7 @@ function formatDate(date: string | null) {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [flights, setFlights] = useState<Flight[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -28,24 +31,20 @@ export default function DashboardPage() {
     async function fetchFlights() {
       const supabase = createClient();
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-      
-      if (userError || !user) {
-        setError("You must be logged in to view your dashboard.");
-        setLoading(false);
-        return;
-      }
-
-      setDisplayName(
-        user.user_metadata?.display_name ||
-          user.email?.split("@")[0] ||
-          "there"
-      );
-      
       try {
+        const user = await currentUser(supabase);
+
+        if (!user) {
+          router.replace("/auth");
+          return;
+        }
+
+        setDisplayName(
+          user.user_metadata?.display_name ||
+            user.email?.split("@")[0] ||
+            "there"
+        );
+
         const loaded = await loadFlights(supabase, user.id);
         const airports = await loadAirports(supabase, loaded);
 
@@ -61,7 +60,7 @@ export default function DashboardPage() {
     }
 
     fetchFlights();
-  }, []);
+  }, [router]);
 
   const totalFlights = flights.length;
 
@@ -132,7 +131,7 @@ export default function DashboardPage() {
       <div className="mb-8">
         <h1 className="mb-2 text-3xl font-bold text-white">Dashboard</h1>
         <p className="text-slate-400">
-          Welcome back, {displayName}. Here&apos;s an overview of your flying activity.
+          Welcome back{displayName && `, ${displayName}`}. Here&apos;s an overview of your flying activity.
         </p>
       </div>
 
@@ -149,7 +148,7 @@ export default function DashboardPage() {
               <span className="stat-label">{stat.label}</span>
               <stat.icon className={`h-5 w-5 ${stat.color}`} />
             </div>
-            <p className="stat-value">{loading ? "..." : stat.value}</p>
+            <p className="stat-value">{loading ? "..." : error ? "–" : stat.value}</p>
           </div>
         ))}
       </div>
@@ -163,6 +162,8 @@ export default function DashboardPage() {
 
           {loading ? (
             <div className="px-6 py-12 text-slate-400">Loading flights...</div>
+          ) : error ? (
+            <div className="px-6 py-12 text-slate-400">Your flights could not be loaded.</div>
           ) : recentFlights.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/10 ring-1 ring-sky-400/20">

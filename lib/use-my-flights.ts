@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { currentUser } from "@/lib/supabase/current-user";
 import { loadAirports, loadFlights, type Airport } from "@/lib/supabase/flights";
 import type { Flight } from "@/lib/types/flight";
 
@@ -20,12 +21,10 @@ export function useMyFlights(extraAirport: string | null = null) {
     async function load() {
       try {
         const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+        const user = await currentUser(supabase);
 
         if (!user) {
-          router.push("/auth");
+          router.replace("/auth");
           return;
         }
 

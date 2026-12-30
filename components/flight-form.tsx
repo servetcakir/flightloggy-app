@@ -8,6 +8,8 @@ import { dateToDateString } from "@/lib/date";
 import { calculateDistanceMiles } from "@/lib/distance";
 import { calculateDurationMinutes } from "@/lib/duration";
 import { createClient } from "@/lib/supabase/client";
+import { currentUser } from "@/lib/supabase/current-user";
+import { useLoginRequired } from "@/lib/use-login-required";
 import {
   cabinClasses,
   emptyFlightForm,
@@ -68,6 +70,8 @@ type FlightFormProps = {
 };
 
 export function FlightForm({ flight, onSaved, onCancel }: FlightFormProps) {
+  useLoginRequired();
+
   const [form, setForm] = useState<FlightFormData>(() =>
     flight ? flightToForm(flight) : emptyFlightForm
   );
@@ -107,12 +111,17 @@ export function FlightForm({ flight, onSaved, onCancel }: FlightFormProps) {
 
     const supabase = createClient();
 
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    let user;
 
-    if (userError || !user) {
+    try {
+      user = await currentUser(supabase);
+    } catch (problem) {
+      setIsLoading(false);
+      setErrorMessage(problem instanceof Error ? problem.message : "Your flight could not be saved.");
+      return;
+    }
+
+    if (!user) {
       setIsLoading(false);
       setErrorMessage("You must be logged in to save a flight.");
       return;

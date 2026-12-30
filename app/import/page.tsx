@@ -12,7 +12,9 @@ import {
   type Problem,
 } from "@/lib/flight-import";
 import { createClient } from "@/lib/supabase/client";
+import { currentUser } from "@/lib/supabase/current-user";
 import { loadAirports, loadFlights } from "@/lib/supabase/flights";
+import { useLoginRequired } from "@/lib/use-login-required";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const SAVE_AT_ONCE = 500;
@@ -67,9 +69,7 @@ async function buildPlan(file: File): Promise<Plan> {
   if (drafts.length === 0 && problems.length === 0) throw new Error("This file has no flights in it.");
 
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
 
   if (!user) throw new Error("You must be logged in to import flights.");
 
@@ -89,6 +89,8 @@ async function buildPlan(file: File): Promise<Plan> {
 }
 
 export default function ImportPage() {
+  useLoginRequired();
+
   const inputRef = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [busy, setBusy] = useState<"reading" | "saving" | null>(null);
@@ -125,9 +127,7 @@ export default function ImportPage() {
 
     try {
       const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await currentUser(supabase);
 
       if (!user) throw new Error("You must be logged in to import flights.");
 

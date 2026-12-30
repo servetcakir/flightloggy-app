@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { currentUser } from "@/lib/supabase/current-user";
 import { loadAirports, type Airport } from "@/lib/supabase/flights";
 import { aircraftSpecs } from "@/lib/data/aircraft-specs";
 import { AircraftInfo } from "@/components/aircraft-info";
@@ -30,27 +31,25 @@ export default function FlightDetailsPage() {
     async function fetchFlight() {
       const supabase = createClient();
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+      try {
+        const user = await currentUser(supabase);
 
-      if (userError || !user) {
-        router.push("/auth");
-        return;
-      }
+        if (!user) {
+          router.replace("/auth");
+          return;
+        }
 
-      const { data, error } = await supabase
-        .from("flights")
-        .select("*")
-        .eq("id", flightId)
-        .eq("user_id", user.id)
-        .single();
+        const { data, error } = await supabase
+          .from("flights")
+          .select("*")
+          .eq("id", flightId)
+          .eq("user_id", user.id)
+          .single();
 
-      if (error) {
-        setError(error.message);
-      } else {
+        if (error) throw error;
         setFlight(data);
+      } catch (problem) {
+        setError(problem instanceof Error ? problem.message : "This flight could not be loaded.");
       }
 
       setLoading(false);
