@@ -8,13 +8,14 @@ const STAMPS = 6;
 
 type PassportProps = {
   name: string;
-  email: string;
+  email?: string;
   photo: ReactNode;
   rank: ReactNode;
   memberSince: string;
   totals: { label: string; value: number }[];
   achievements: Achievement[];
-  onEdit: () => void;
+  /** Left out where there is nothing to edit, as in the sample on the home page. */
+  onEdit?: () => void;
   onShowAll: () => void;
 };
 
@@ -34,18 +35,20 @@ export function Passport({
   return (
     <section
       aria-label="FlightLoggy passport"
-      className="mb-6 grid grid-cols-1 overflow-hidden rounded-3xl border border-sky-300/20 bg-slate-900 shadow-2xl shadow-sky-950/50 lg:grid-cols-2"
+      className="grid grid-cols-1 overflow-hidden rounded-3xl border border-sky-300/20 bg-slate-900 shadow-2xl shadow-sky-950/50 lg:grid-cols-2"
     >
       <div className="passport-page flex flex-col p-6 sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <h2 className="font-semibold text-sky-200">FlightLoggy Passport</h2>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="shrink-0 rounded-lg border border-sky-300/30 bg-slate-900/60 px-3 py-1.5 text-sm font-semibold text-sky-200 transition hover:bg-sky-500/20"
-          >
-            Edit profile
-          </button>
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="shrink-0 rounded-lg border border-sky-300/30 bg-slate-900/60 px-3 py-1.5 text-sm font-semibold text-sky-200 transition hover:bg-sky-500/20"
+            >
+              Edit profile
+            </button>
+          )}
         </div>
 
         <div className="mt-6 flex flex-col gap-6 sm:flex-row">
@@ -57,7 +60,7 @@ export function Passport({
             <div>
               <dt className="text-xs text-sky-200/70">Name</dt>
               <dd className="break-words text-2xl font-bold leading-tight text-white">{name}</dd>
-              <dd className="truncate text-sm text-slate-400">{email}</dd>
+              {email && <dd className="truncate text-sm text-slate-400">{email}</dd>}
             </div>
             <div className="flex flex-wrap gap-x-8 gap-y-3">
               <div>

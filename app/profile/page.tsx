@@ -420,32 +420,34 @@ const rankProgress =
           </p>
         )}
 
-        <Passport
-          name={displayName || "New Traveler"}
-          email={email}
-          photo={
-            avatarUrl ? (
-              <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
-            ) : (
-              <span className="text-4xl font-bold text-sky-300">{initials}</span>
-            )
-          }
-          rank={
-            <span className={`inline-flex items-center gap-2 ${travelerRank.color}`}>
-              <RankIcon className="h-4 w-4" />
-              {travelerRank.name}
-            </span>
-          }
-          memberSince={memberSince}
-          totals={passportTotals}
-          achievements={achievements}
-          onEdit={() => {
-            setDeleteConfirmText("");
-            setResetMessage("");
-            setShowAccountModal(true);
-          }}
-          onShowAll={() => setShowAchievementsModal(true)}
-        />
+        <div className="mb-6">
+          <Passport
+            name={displayName || "New Traveler"}
+            email={email}
+            photo={
+              avatarUrl ? (
+                <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
+              ) : (
+                <span className="text-4xl font-bold text-sky-300">{initials}</span>
+              )
+            }
+            rank={
+              <span className={`inline-flex items-center gap-2 ${travelerRank.color}`}>
+                <RankIcon className="h-4 w-4" />
+                {travelerRank.name}
+              </span>
+            }
+            memberSince={memberSince}
+            totals={passportTotals}
+            achievements={achievements}
+            onEdit={() => {
+              setDeleteConfirmText("");
+              setResetMessage("");
+              setShowAccountModal(true);
+            }}
+            onShowAll={() => setShowAchievementsModal(true)}
+          />
+        </div>
 
         {profileMessage && (
           <p className="mb-6 rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-slate-300">

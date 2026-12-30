@@ -229,11 +229,11 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
 
   useEffect(() => {
     // Without the land shapes the routes still show, so a failure is not fatal.
-    fetch("/world.json")
+    fetch(compact ? "/world-small.json" : "/world.json")
       .then((response) => (response.ok ? response.json() : null))
       .then(setWorld)
       .catch(() => {});
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     async function fetchRoutes() {
@@ -325,7 +325,8 @@ export function RouteMap({ compact = false, routes: given }: RouteMapProps) {
         zoom={2}
         // Any zoom level, so the world can match the width exactly.
         zoomSnap={0}
-        maxZoom={7}
+        // The lighter land shapes look rough any closer.
+        maxZoom={compact ? 5 : 7}
         maxBounds={worldBounds}
         maxBoundsViscosity={1.0}
         worldCopyJump={false}
